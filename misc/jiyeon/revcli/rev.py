@@ -9,6 +9,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import revDotnet
+
 ROOT = Path(__file__).resolve().parents[3]
 EDITOR = ROOT / "bin/godot.windows.editor.x86_64.mono.exe"
 
@@ -41,8 +43,10 @@ def sdk_info(project, issues):
         return {}
     env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1",
                DOTNET_NOLOGO="1", DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1")
-    info = {"path": dotnet}
+    info = {"path": dotnet, "requiredSdk": revDotnet.SDK, "requiredRuntime": revDotnet.RUNTIME,
+            "rid": revDotnet.PINS["rid"]}
     try:
+        revDotnet.revCheckSdk(project, select=False)
         for option in ("--list-sdks", "--version"):
             result = subprocess.run([dotnet, option], cwd=project, env=env, capture_output=True, text=True,
                                     errors="replace", timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -56,8 +60,11 @@ def sdk_info(project, issues):
                     return info
             else:
                 info["selected"] = result.stdout.strip()
-                if not info["selected"].startswith("10."):
+                if info["selected"] != revDotnet.SDK:
                     issues.append("CHECK_GLOBAL_JSON")
+    except revDotnet.RevLockError as exc:
+        info["diagnostic"] = str(exc)
+        issues.append(str(exc).split(":")[0])
     except (OSError, subprocess.TimeoutExpired) as exc:
         info["diagnostic"] = str(exc)
         issues.append("SDK_QUERY_FAILED")
@@ -173,6 +180,8 @@ def main():
             else:
                 report = doctor(args)
                 result = session.connect(args, report) if report["success"] else report
+    except revDotnet.RevLockError as exc:
+        result = dict(success=False, issues=[str(exc).split(":")[0]], message=str(exc))
     except ImportError as exc:
         result = dict(success=False, issues=["DEPENDENCY_MISSING"], message=str(exc))
     except (OSError, ValueError, KeyError, ET.ParseError, subprocess.TimeoutExpired) as exc:

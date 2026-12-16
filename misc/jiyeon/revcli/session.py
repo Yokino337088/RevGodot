@@ -13,6 +13,8 @@ import uuid
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
+import revDotnet
+
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -38,6 +40,7 @@ def create(args):
     }:
         return failure("INVALID_ASSEMBLY_NAME", "Use a short ASCII assembly identifier, e.g. RoomDemo.")
     files = {
+        "global.json": (revDotnet.MONO / "global.json").read_text(encoding="utf-8"),
         "project.godot": f'''config_version=5
 [application]
 config/name="{name}"
@@ -69,6 +72,8 @@ public partial class Main : Node2D
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RuntimeFrameworkVersion>{revDotnet.RUNTIME}</RuntimeFrameworkVersion>
+    <RollForward>Disable</RollForward>
   </PropertyGroup>
 </Project>
 ''',
@@ -89,6 +94,7 @@ public partial class Main : Node2D
             (stage / path).write_text(content, encoding="utf-8")
         env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
                    DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1", NUGET_PACKAGES=str(Path(temp) / "packages"))
+        revDotnet.revCheckSdk(stage)
         for command in (["new", "sln", "--format", "sln", "-n", name],
                         ["sln", name + ".sln", "add", name + ".csproj"],
                         ["build", name + ".csproj", "--configfile", "NuGet.Config"]):

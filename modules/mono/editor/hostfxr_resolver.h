@@ -36,6 +36,7 @@ namespace godotsharp {
 namespace hostfxr_resolver {
 
 bool try_get_path_from_dotnet_root(const String &p_dotnet_root, String &r_out_fxr_path);
+bool RevValidate();
 bool try_get_path(String &r_out_dotnet_root, String &r_out_fxr_path);
 
 } //namespace hostfxr_resolver

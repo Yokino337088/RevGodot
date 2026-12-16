@@ -9,7 +9,9 @@
 
     <!-- To generate the .runtimeconfig.json file-->
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <RollForward>LatestMajor</RollForward>
+    <RollForward Condition="'$(OS)' != 'Windows_NT'">LatestMajor</RollForward>
+    <RollForward Condition="'$(OS)' == 'Windows_NT'">Disable</RollForward>
+    <RuntimeFrameworkVersion Condition="'$(OS)' == 'Windows_NT'">10.0.13</RuntimeFrameworkVersion>
   </PropertyGroup>
 
   <ItemGroup>

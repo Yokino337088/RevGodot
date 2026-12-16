@@ -149,6 +149,7 @@
 
 #if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED)
 #include "modules/mono/editor/bindings_generator.h"
+#include "modules/mono/editor/hostfxr_resolver.h"
 #endif
 
 #ifdef MODULE_GDSCRIPT_ENABLED
@@ -3908,6 +3909,12 @@ Error Main::setup2(bool p_show_boot_logo) {
 #endif // PHYSICS_3D_DISABLED
 
 	register_server_singletons();
+
+#if defined(MODULE_MONO_ENABLED) && defined(TOOLS_ENABLED) && defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
+	if (!OS::get_singleton()->get_cmdline_args().find("--generate-mono-glue")) {
+		ERR_FAIL_COND_V_MSG(!godotsharp::hostfxr_resolver::RevValidate(), ERR_CANT_CREATE, "RevGodot .NET preflight failed.");
+	}
+#endif
 
 	// This loads global classes, so it must happen before custom loaders and savers are registered
 	ScriptServer::init_languages();

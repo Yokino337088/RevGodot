@@ -1,6 +1,48 @@
 # 运行时决策 001 · 仅 C# 与微软 CoreCLR
 
-[返回总方案](README.md) · 适用编辑器、工具脚本、开发包、发行包和无界面任务。以下为实施要求，当前源码尚未裁剪。
+[返回总方案](README.md) · 适用编辑器、工具脚本、开发包、发行包和无界面任务。H01 已实施 Windows x64 加载前校验。其余目标按工单验收。
+
+## H01 · Windows x64 工具链锁定
+
+**SDK 10.0.402、Microsoft.NETCore.App 10.0.13、win-x64。** 这组版本来自本机 B03、B04 已验证的工具链。modules/mono/global.json 锁定 SDK，关闭向前滚动和预览版。modules/mono/revDotnet.json 保存八个文件和运行时 NuGet 包的 SHA-256。哈希固定文件内容，不能代替发布者签名或加载后的身份检查。
+
+### 从仓库根运行
+
+~~~powershell
+python misc/jiyeon/revcli/revDotnet.py
+python misc/jiyeon/revcli/revDotnet.py --package
+python misc/scripts/jiyeon_build_windows.py -j 8
+python misc/scripts/jiyeon_build_managed.py
+python misc/scripts/jiyeon_verify_templates.py
+~~~
+
+第二行和最后一行用于准备导出时的验证。需要本地 NuGet 缓存内的 Microsoft.NETCore.App.Runtime.win-x64 10.0.13 原始 nupkg。优先读取 NUGET_PACKAGES，未设置则使用用户目录下的 .nuget/packages。普通编辑器启动不依赖 NuGet 缓存。旧编辑器升级后务必重建托管工具，使 GodotPlugins.runtimeconfig.json 使用明确版本和 Disable。只生成绑定的引导步骤不加载 CLR，不受该配置缺失影响。
+
+|检查点|实际验证范围|
+|---|---|
+|SCons|从清单和 SDK 锁生成 RevDotnet.gen.h，检查条目、版本与摘要格式；缺项或不一致中止。生成文件不入库|
+|Windows x64 编辑器|在 ScriptServer 初始化前检查选中的 hostfxr、关键原生文件的 PE 架构、八个文件的 SHA-256 和运行时配置，失败时返回非零退出码|
+|RevCLI 与托管工具|项目体检核对当前目录选中的 SDK；新建工程锁定 SDK 与运行时；不覆盖已有工程。版本变化后不要复用旧会话|
+|模板验证脚本|检查完整运行时包摘要。导出后检查运行时声明和 hostfxr、hostpolicy、coreclr、clrjit、System.Private.CoreLib 五个文件，再无窗口启动。独立玩家程序自身的运行时限制留给 H03|
+
+### 机器上有多个版本时
+
+当前宿主查找逻辑优先选较新的 hostfxr。选中未锁定版本、工具根与 PATH 不一致或文件有差异时应停止。建议使用单独的微软 x64 安装目录，以下仅对当前 PowerShell 生效。路径替换成实际安装位置，不要修改系统共享文件。
+
+~~~powershell
+$env:DOTNET_ROOT_X64 = 'D:/Tools/RevGodot/dotnet'
+$env:DOTNET_ROOT = $env:DOTNET_ROOT_X64
+$env:PATH = "$env:DOTNET_ROOT_X64;$env:PATH"
+python misc/jiyeon/revcli/revDotnet.py --package
+~~~
+
+REV_DOTNET_HOST_VERSION 表示选中不同宿主。REV_DOTNET_MISSING 检查提示路径。REV_DOTNET_ARCH 或 INVALID_PE 检查 x64 安装。REV_DOTNET_HASH 先核实来源并恢复对应版本。REV_DOTNET_CONFIG 先重建托管工具。CHECK_GLOBAL_JSON 检查游戏项目及父目录的 SDK 选择。
+
+### 维护与证据
+
+本次对八个安装文件的 Authenticode 签名逐项核验，签名有效。运行时包通过 dotnet nuget verify --all，作者签名为 Microsoft Corporation。已对照原始包内五个文件与安装文件的摘要。升级时重新验证来源、版本、签名与架构，成套修改清单、SDK 锁、GodotPlugins.csproj，重编后复验。禁止启动时自动信任当前文件并改写基准。
+
+负向用例通过 python -B misc/jiyeon/revcli/revDotnetTests.py 运行。仅在临时副本中模拟错误宿主版本、ARM64、文件被更改、缺失与损坏的 NuGet 包。H01 不保证覆盖每个依赖、检查后的文件替换、其他平台或 H02 的加载后身份日志。
 
 ## 产品边界
 

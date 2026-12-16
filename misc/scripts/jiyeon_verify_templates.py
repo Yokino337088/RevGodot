@@ -5,8 +5,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from xml.sax.saxutils import quoteattr
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jiyeon/revcli"))
+import revDotnet
 
 BIN = Path(__file__).resolve().parents[2] / "bin"
 EDITOR = BIN / "godot.windows.editor.x86_64.mono.console.exe"
@@ -22,12 +26,14 @@ def create_project(project):
     version = sdk.stem.removeprefix("Godot.NET.Sdk.")
     cache = Path(os.getenv("NUGET_PACKAGES", Path.home() / ".nuget/packages"))
     files = {
+        "global.json": (revDotnet.MONO / "global.json").read_text(encoding="utf-8"),
         "NuGet.Config": f"""<configuration><packageSources><clear/>
 <add key="JiYeon" value={quoteattr(str(FEED))}/>
 <add key="LocalRuntime" value={quoteattr(str(cache))}/>
 </packageSources></configuration>""",
         "Probe.csproj": f"""<Project Sdk="Godot.NET.Sdk/{version}">
 <PropertyGroup><TargetFramework>net10.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading>
+<RuntimeFrameworkVersion>{revDotnet.RUNTIME}</RuntimeFrameworkVersion><RollForward>Disable</RollForward>
 </PropertyGroup></Project>""",
         "project.godot": """config_version=5
 [application]
@@ -93,6 +99,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["both", "debug", "release", "prepare"], default="both")
     args = parser.parse_args()
+    revDotnet.revCheckSdk(revDotnet.MONO)
+    if args.mode != "prepare":
+        revDotnet.revCheckPackage(Path(os.getenv("NUGET_PACKAGES", Path.home() / ".nuget/packages")))
     out = BIN / "b04"
     out.mkdir(exist_ok=True)
     workspace = Path(tempfile.mkdtemp(prefix="run-", dir=out))
@@ -126,6 +135,7 @@ def main():
         run("export-" + mode, [EDITOR, "--headless", "--export-" + mode, "B04", exe])
         if digest(exe) != digest(template(mode)) or not exe.with_suffix(".pck").stat().st_size:
             raise SystemExit("Template or content mismatch")
+        revDotnet.revCheckPlayer(target / "data_Probe_windows_x86_64", "Probe")
         run("play-" + mode, [target / "Probe.console.exe", "--headless", "--quit-after", "60"],
             target, "B04_READY_" + mode)
         results[mode] = dict(sha256=digest(exe), bytes=exe.stat().st_size)

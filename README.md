@@ -69,7 +69,7 @@
 
 ## 🛠️ 第一次编译，先认清三个产物
 
-🪟 **下面只写已走通的 Windows x64 路线。** 准备 Git、Python 3.11（含 pip）、系统的 `curl.exe`、Visual Studio 的“使用 C++ 的桌面开发”工作负载、Windows SDK 和微软 .NET 10 SDK。SDK 是用来编译的工具包，只装运行库还不够。首次准备会下载依赖，请预留网络和磁盘空间。
+🪟 **下面只写已走通的 Windows x64 路线。** 准备 Git、Python 3.11（含 pip）、系统的 `curl.exe`、Visual Studio 的“使用 C++ 的桌面开发”工作负载、Windows SDK 和微软 **.NET SDK 10.0.402 x64**（配套 CoreCLR **10.0.13**）。SDK 是用来编译的工具包，只装运行库还不够。首次准备会下载依赖，请预留网络和磁盘空间。
 
 在 PowerShell 进入准备存放仓库的目录。已有仓库就进入根目录，跳过下面前两行。**看到 `SConstruct` 才算到站**，它是引擎的构建入口。游戏自己的根目录则有 `project.godot`。这两个目录经常被新手认成同一个。
 
@@ -78,6 +78,7 @@ git clone https://github.com/Yokino337088/RevGodot.git
 Set-Location RevGodot
 python --version
 dotnet --list-sdks
+python misc/jiyeon/revcli/revDotnet.py
 python misc/scripts/jiyeon_build_windows.py --prepare-only
 ```
 
@@ -109,7 +110,9 @@ python misc/scripts/jiyeon_verify_templates.py
 
 </details>
 
-🧷 看到文件名里的 `mono` 先别急着改名。它是 Godot 沿用的模块标识。**仅凭文件名无法判断加载了哪个 .NET 运行时。** 项目目标是微软 CoreCLR，运行库来源及禁用其他回退路径的检查仍在[专项计划](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)里。
+🔏 H01 将 [Windows x64 版本与文件指纹](modules/mono/revDotnet.json) 编进编辑器。SDK、运行时或架构对不上时，先按[工具链锁定说明](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)检查当前进程选用的 .NET 目录。别把机器上其他项目的 SDK 一股脑卸掉。
+
+🧷 看到文件名里的 `mono` 先别急着改名。它是 Godot 沿用的模块标识。**仅凭文件名无法判断加载了哪个 .NET 运行时。** 编辑器已有加载前校验，实际加载身份日志与 Player 禁用其他回退路径仍在[专项计划](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)里。
 
 <a id="doctor"></a>
 

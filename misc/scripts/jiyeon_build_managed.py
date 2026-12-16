@@ -7,6 +7,9 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "jiyeon/revcli"))
+import revDotnet
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "bin"
 EXE = OUT / "godot.windows.editor.x86_64.mono.console.exe"
@@ -31,6 +34,7 @@ def check(folder):
     version = sdk.stem[len(prefix):]
     print("Local SDK:", version)
     files = {
+        "global.json": (revDotnet.MONO / "global.json").read_text(encoding="utf-8"),
         "NuGet.Config": f"""<configuration><packageSources><clear/>
 <add key="JiYeon" value={quoteattr(str(packages))}/></packageSources></configuration>""",
         "Probe.csproj": f"""<Project Sdk="Godot.NET.Sdk/{version}">
@@ -78,6 +82,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     args = parser.parse_args()
+    revDotnet.revCheckSdk(revDotnet.MONO)
     LOG.mkdir(exist_ok=True)
     if not args.verify_only:
         run("glue", [EXE, "--headless", "--generate-mono-glue", "./modules/mono/glue"])

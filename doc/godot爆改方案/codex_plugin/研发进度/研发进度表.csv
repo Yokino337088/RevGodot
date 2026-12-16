@@ -43,8 +43,10 @@ B07,待前置,清理 GDScript 专用测试、CI 和构建依赖 · 无旧模块�
 B08,待前置,删除 modules/gdscript，更新 B01 防回流规则 · 干净编译，脚本注册表只有 C#，旧字节码不可执行,B07,B07,jiyeon-coreclr,,
 B09,待前置,扫描旧脚本、嵌入资源、插件与动态引用 · 输出迁移报告，源文件哈希不变,B08,B08,jiyeon-coreclr,,
 B10,待前置,制作旧场景迁移副本和字段比对工具 · C# 副本保留信号、字段、引用，原件可恢复,B09,B09,jiyeon-coreclr,,
-H01,可开始,固定微软 SDK、运行时包及校验清单 · 版本、架构或哈希错误时拒绝启动,B04,,jiyeon-coreclr,,
-H02,待前置,编辑器 hostfxr 解析与身份日志 · 记录实际 coreclr.dll 路径与版本,H01,H01,jiyeon-coreclr,,
+H01,已完成,固定微软 SDK、运行时包及校验清单 · 版本、架构或哈希错误时拒绝启动,B04,,jiyeon-coreclr,2026-12-16,"'- 成果 · 固定 Windows x64 微软 .NET SDK 10.0.402 和 CoreCLR 10.0.13。modules/mono/revDotnet.json 锁定 8 个文件与运行时包。编辑器加载前、RevCLI、托管构建及导出验收接入校验。
+- 验收 · 八项 Authenticode 签名有效，dotnet nuget verify --all 通过。revDotnet.py --package、revDotnetTests.py、test_doctor.py、revMcpTests.py 通过。原生编辑器重建及 B03 无窗口验证通过，B04 两种模板导出运行成功。隔离副本拒绝错误版本、非 x64、损坏文件、缺失文件及损坏的包。
+- 限制 · 覆盖 Windows x64 编辑器启动与导出校验脚本。H02 负责运行时加载身份日志，H03 负责独立 Player 的宿主限制。本轮未在干净机器上验证。"
+H02,可开始,编辑器 hostfxr 解析与身份日志 · 记录实际 coreclr.dll 路径与版本,H01,,jiyeon-coreclr,,
 H03,待前置,Player 自包含导出，移除 Mono VM 和 NativeAOT 回退 · 无 SDK 的 Windows 机器可启动，缺 DLL 明确失败,H02,H02,jiyeon-coreclr,,
 H04,待前置,程序集重载和事件解绑 · 重编译后无旧监听，失败可重启恢复,H03,H03,jiyeon-coreclr,,
 H05,待前置,检查第三方脚本注册与发行包依赖 · 额外脚本语言被拒绝，三目标均有身份记录,H04,H04,jiyeon-coreclr,,

@@ -1,0 +1,17 @@
+{
+  "rid": "win-x64",
+  "sdk": "10.0.402",
+  "runtime": "10.0.13",
+  "package": "microsoft.netcore.app.runtime.win-x64.10.0.13.nupkg",
+  "packageSha256": "c66885d464697be75676b4d1fbca38b8806f3af01d65d27205b3f06add094444",
+  "files": {
+    "dotnet.exe": "abce6623a6729059cf39bb0f728c4a7804f625895099c88c17e6e704661e09eb",
+    "sdk/10.0.402/dotnet.dll": "f80ef5b24a23bcad922ae0d94bb76d508a4c349549df98f27501dbd07c7cdea2",
+    "sdk/10.0.402/MSBuild.dll": "0acd317cc58b73031a45f9c96fad7bd25c718cc555024cab4f9f19ebc4781936",
+    "host/fxr/10.0.13/hostfxr.dll": "2e6bf792d54303a54467102fd873a7d7a993f828e8d19c040e13e428e5f2d9c8",
+    "shared/Microsoft.NETCore.App/10.0.13/coreclr.dll": "18eed8c40d05fc455be95d12cc77eacf379265063b15ca84bd7a11cf29078a22",
+    "shared/Microsoft.NETCore.App/10.0.13/hostpolicy.dll": "90f9826f48e6416902199dee0fa1954536fe4c5191f5fd44b1bc6de623eb99c8",
+    "shared/Microsoft.NETCore.App/10.0.13/clrjit.dll": "2a2332c3c0cb023e71deb356b5fb85ce9045fb8434734dcfe9a7529e427dc858",
+    "shared/Microsoft.NETCore.App/10.0.13/System.Private.CoreLib.dll": "0a175cdd09067c52f8b2477cfcebf894b2f926d7302e55ae76fc921529662c7b"
+  }
+}

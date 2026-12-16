@@ -68,6 +68,12 @@ SOFTWARE.
 #include "core/io/file_access.h"
 #include "core/os/os.h"
 
+#if defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
+#include "RevDotnet.gen.h"
+#include "../godotsharp_dirs.h"
+#include "core/io/json.h"
+#endif
+
 #ifdef WINDOWS_ENABLED
 #include <windows.h>
 #endif
@@ -331,3 +337,71 @@ bool godotsharp::hostfxr_resolver::try_get_path(String &r_dotnet_root, String &r
 
 	return try_get_path_from_dotnet_root(r_dotnet_root, r_fxr_path);
 }
+
+#if defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
+
+// Reject invalid toolchains before ScriptServer starts the managed language.
+bool godotsharp::hostfxr_resolver::RevValidate() {
+	String root;
+	String host;
+	OS *os = OS::get_singleton();
+	String specified = os->get_environment("DOTNET_ROOT_X64");
+	if (specified.is_empty()) {
+		specified = os->get_environment("DOTNET_ROOT");
+	}
+	if (!specified.is_empty() && !DirAccess::exists(specified)) {
+		ERR_PRINT("REV_DOTNET_ROOT_INVALID");
+		return false;
+	}
+	if (!try_get_path(root, host) || host.simplify_path() != root.path_join(RevHostPath).simplify_path()) {
+		ERR_PRINT("REV_DOTNET_HOST_VERSION: expected " + String(RevHostPath));
+		return false;
+	}
+	for (const auto &entry : RevFiles) {
+		String path = root.path_join(entry.name);
+		if (!FileAccess::exists(path)) {
+			ERR_PRINT("REV_DOTNET_MISSING: " + path);
+			return false;
+		}
+		if (entry.nativeImage) {
+			Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+			if (file.is_null() || file->get_length() < 64 || file->get_16() != 0x5a4d) {
+				ERR_PRINT("REV_DOTNET_INVALID_PE: " + path);
+				return false;
+			}
+			file->seek(60);
+			uint64_t offset = file->get_32();
+			if (offset + 6 > file->get_length()) {
+				ERR_PRINT("REV_DOTNET_INVALID_PE: " + path);
+				return false;
+			}
+			file->seek(offset);
+			if (file->get_32() != 0x4550 || file->get_16() != 0x8664) {
+				ERR_PRINT("REV_DOTNET_ARCH: expected win-x64 " + path);
+				return false;
+			}
+		}
+		if (FileAccess::get_sha256(path) != entry.digest) {
+			ERR_PRINT("REV_DOTNET_HASH: " + path);
+			return false;
+		}
+	}
+	String config = GodotSharpDirs::get_api_assemblies_dir().path_join("GodotPlugins.runtimeconfig.json");
+	Ref<JSON> json;
+	json.instantiate();
+	if (!FileAccess::exists(config) || json->parse(FileAccess::get_file_as_string(config)) != OK) {
+		ERR_PRINT("REV_DOTNET_CONFIG: " + config);
+		return false;
+	}
+	Dictionary data = json->get_data();
+	Dictionary options = data.get("runtimeOptions", Dictionary());
+	Dictionary framework = options.get("framework", Dictionary());
+	if (options.get("rollForward", "") != Variant("Disable") ||
+			framework.get("name", "") != Variant("Microsoft.NETCore.App") ||
+			framework.get("version", "") != Variant(RevRuntimeVersion)) {
+		ERR_PRINT("REV_DOTNET_CONFIG: rebuild the pinned GodotPlugins runtime configuration.");
+		return false;
+	}
+	return true;
+}
+#endif

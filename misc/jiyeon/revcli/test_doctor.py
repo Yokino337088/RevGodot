@@ -44,9 +44,10 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(report["issues"], ["EDITOR_OR_BINDINGS_MISSING", "DOTNET_NOT_FOUND", "CSPROJ_MISSING"])
 
     @patch("rev.shutil.which", return_value="dotnet")
-    def test_sdk(self, _):
+    @patch("rev.revDotnet.revCheckSdk")
+    def test_sdk(self, _, check):
         for versions, expected in [(["8.0.426 [sdk]"], "DOTNET_10_SDK_MISSING"),
-                                   (["10.0.402 [sdk]", "8.0.426"], "CHECK_GLOBAL_JSON")]:
+                                   (["10.0.402 [sdk]", "10.0.401"], "CHECK_GLOBAL_JSON")]:
             with patch("rev.subprocess.run", side_effect=[CompletedProcess([], 0, v) for v in versions]):
                 issues = []
                 rev.sdk_info(self.root, issues)
