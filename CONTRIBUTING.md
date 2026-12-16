@@ -2,6 +2,8 @@
 
 **向 RevGodot 提交代码或文档时，标题和正文统一用简体中文。** 提交前请阅读[项目最高宪法](AGENTS.md)。本分支的议题与合并请求提交到 [RevGodot](https://github.com/Yokino337088/RevGodot)，复现信息请附提交号、系统、触发步骤和日志。不要把分支特有的问题发给上游。
 
+**新增自研命名统一采用 Rev 前缀，C++ 禁止下划线命名。** C++ 按 C# 风格命名。命名空间、模块、目录、文件、类型及独立函数用 Rev 开头的 PascalCase。方法、公开成员、常量和枚举值用 PascalCase。参数、局部变量、私有及内部非常量字段用 camelCase，静态私有字段也不加下划线。自定义宏用 RevPascalCase，优先使用 constexpr。已有 Rev 作用域内不重复前缀。Godot 强制覆写签名、外部契约和生成代码保留原名。其他新增脚本、工具、技能和配置沿用 rev 前缀，不新增 JiYeon 前缀。 具体写法见 [AGENTS.md](AGENTS.md)。
+
 下方保留 Godot 上游贡献流程，供向上游单独贡献时参考。向上游提交请另行遵守对方当前规则。
 
 # Contributors guidelines

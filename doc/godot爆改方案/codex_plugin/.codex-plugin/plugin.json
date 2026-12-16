@@ -1,6 +1,6 @@
 {
   "name": "jiyeon-engine",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "RevGodot 2D 单机引擎研发技能，涵盖工单、CoreCLR、显式依赖与游戏域、工作台、Canvas 管线、技术美术、AI 自动化与轻量化。",
   "author": {
     "name": "RevGodot"
