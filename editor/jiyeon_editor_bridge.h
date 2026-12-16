@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include "RevHub.h"
+
 #include "core/crypto/crypto.h"
 #include "core/io/tcp_server.h"
 
@@ -49,7 +51,7 @@ class JiYeonEditorBridge {
 
 	Ref<Crypto> crypto;
 	PackedByteArray sessionKey;
-	HashMap<String, int> receipts;
+	RevHub hub;
 
 	String Dispatch(const String &line);
 	String Sign(const String &tag, const String &body) const;

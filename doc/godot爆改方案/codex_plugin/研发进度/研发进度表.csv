@@ -60,12 +60,14 @@ A03,已完成,C++ 编辑器桥、主线程队列与按需会话 · 项目编译�
 A04,已完成,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,,jiyeon-automation,2026-12-16,"'- 成果 · 协议 2 本机桥与 RevCLI 增加 5 秒签名请求、响应绑定、会话标记基线与写入回执查询。
 - 验收 · Windows x64 编辑器构建成功。check_session.py 无窗口集成验收通过，丢失回执后同编号重试只记一次，拒绝过期请求、错误密钥、旧会话和冲突基线。revReceiptTests.py 两项、test_doctor.py 四项通过，测试进程已清理。
 - 限制 · 仅验证会话内标记，4096 条成功写入上限，不提供资产写入或跨重启事务。密钥依赖本机用户目录隔离。"
-A05,可开始,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,,jiyeon-automation,,
-A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02","A05,H02",jiyeon-automation,,
+A05,已完成,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,,jiyeon-automation,2026-12-16,"'- 成果 · editor/RevHub.cpp 原生注册、校验与执行统一接管在线动作。RevCLI 与 RevMCP 通过签名桥共享 rev_discover、rev_call 和 A04 会话回执。新增标准输入输出入口、接入说明与 MCP 客户端测试。
+- 验收 · Windows x64 编辑器后台构建通过。MCP Python SDK 1.30.0 运行 revMcpTests.py，通过真实发现、调用、过滤、参数和旧会话拒绝、跨入口重复写入及清理。双方均发现 3 项，能力版本 f8a5bc6aa700f9a91310a80d197d7f4ea5620f995ac524bc8479d7f730ed8fac。check_session.py、test_doctor.py 和 revReceiptTests.py 通过。
+- 限制 · 当前仅 editor 会话，MCP 标准输入输出和离线工程操作保留在 Python。没有自动绑定用户工程，未实现 rev_run、运行时 GM 或资产编辑。"
+A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",H02,jiyeon-automation,,
 A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,
 A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,
 A09,待前置,日志、截图、帧号与报告 · 一次失败可关联输入、状态和画面,A08,A08,jiyeon-automation,,
-R01,待前置,原生场景夹具和语义快照 · 启停插件无 Git 差异,"B03,A05",A05,jiyeon-editor,,
+R01,可开始,原生场景夹具和语义快照 · 启停插件无 Git 差异,"B03,A05",,jiyeon-editor,,
 R02,待前置,共享编辑操作与文本刷新 · 原生树、卡片原型、外部改值一致,R01,R01,jiyeon-editor,,
 R03,待前置,UID 与场景 ID 链索引 · 复制、改名、换父后不串改,R02,R02,jiyeon-editor,,
 R04,待前置,共享源与实例副本编辑 · 只修改预期引用，撤销恢复,R03,R03,jiyeon-editor,,
@@ -129,7 +131,7 @@ D07,待前置,技术美术与演出联合验收，独立包按分镜抓帧并核
 D10,待前置,Android CoreCLR 最小真机包，核验运行时后决定是否开放,H05,H05,jiyeon-coreclr,,
 D11,待前置,RevAndroid 设备选择、日志与真机复跑 D01,"D10,D02","D10,D02",jiyeon-automation,,
 D12,待前置,Linux、macOS 各开一张子单验证宿主与导出，未验证不声明支持,H05,H05,jiyeon-coreclr,,
-D13,待前置,逐项评估 171 个来源动作，合并重复语义，按原生命令生成 CLI/MCP 目录，禁止恢复已裁项,A05,A05,jiyeon-automation,,
+D13,可开始,逐项评估 171 个来源动作，合并重复语义，按原生命令生成 CLI/MCP 目录，禁止恢复已裁项,A05,,jiyeon-automation,,
 D14,待前置,同步 Wiki、插件技能和升级说明，检查每项上游补丁的保留理由与回归证据,"D03,D13","D03,D13",jiyeon-workflow,,
 D15,已完成,RevGodot 新手首页、架构图、已有验收证据与中文提交规范。验收入口、图文、证据和技能同步,A03,,jiyeon-workflow,2026-12-16,"'- 成果 · 重写 RevGodot 根 README，新增 doc/revgodot/architecture.svg、源码时序图和 AGENTS.md 中文提交最高规范。同步贡献指南、8 个技能和 0.5.2 插件。
 - 验收 · 核对 A03 源码、B04 已有回执、README 40 个链接与锚点、两份 SVG 结构及首页渲染预览。正文约 3250 汉字，48/59 个可读块带 emoji。doctor 体检与四项离线测试通过，8 个技能通过校验。
@@ -139,7 +141,7 @@ D16,已完成,统一新增自研标识的 rev 前缀，核对项目规范、技�
 - 限制 · 保留既有入口和必须匹配的外部签名，不批量重命名上游源码。"
 L01,已暂停,【暂停】已保留五轮计时，前台待机采样需用户明确恢复。固定空项目夹具，采集编辑器启动、首玩、进程树待机和单行迭代基线,B03,,jiyeon-performance,,
 L02,可开始,拆分开发机安装、Player、运行时和缓存大小，对比 speed 与 size 的同功能产物,B04,,jiyeon-performance,,
-L03,待前置,按注册结果生成能力目录，无额外插件管理器，未打开面板也可调用,A05,A05,jiyeon-performance,,
+L03,可开始,按注册结果生成能力目录，无额外插件管理器，未打开面板也可调用,A05,,jiyeon-performance,,
 L04,待前置,延迟初始化重型 Dock、虚拟化列表，复测启动及首次打开总时间,E05,E05,jiyeon-performance,,
 L05,待前置,依赖增量导入与缩略图取消，改单个材质不触发全量导入,R07,R07,jiyeon-performance,,
 L06,待前置,拆业务与工具程序集，单行业务变更不重编无关 SDK,"F01,H04","F01,H04",jiyeon-performance,,

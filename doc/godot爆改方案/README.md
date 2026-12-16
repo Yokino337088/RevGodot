@@ -51,4 +51,4 @@ codex plugin marketplace add (Get-Location).Path
 codex plugin add jiyeon-engine@jiyeon-local
 ~~~
 
-插件只提供研发技能与文档，不注册尚未实现的引擎桥。原生 C++、C# 新 API、RevCLI 和 RevMCP 的实施状态一律以当前工作树和验收记录为准。
+插件提供研发技能与文档。RevMCP 的标准输入输出入口为源码仓库的 misc/jiyeon/revcli/revMcp.py，按可信项目显式连接，插件不自动启动编辑器。原生 C++、C# 新 API、RevCLI 和 RevMCP 的实施状态一律以当前工作树和验收记录为准。

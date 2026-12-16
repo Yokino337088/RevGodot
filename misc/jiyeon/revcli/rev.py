@@ -126,6 +126,15 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
     commands.add_parser("editor.status")
+    discover = commands.add_parser("rev_discover")
+    discover.add_argument("--target", default="editor")
+    discover.add_argument("--query", default="")
+    discover.add_argument("--limit", type=int, default=20)
+    discover.add_argument("--offset", type=int, default=0)
+    call = commands.add_parser("rev_call")
+    call.add_argument("action")
+    call.add_argument("--target", default="editor")
+    call.add_argument("--arguments", type=json.loads, default={})
     for action in ("rev.session.mark", "rev.request.status"):
         command = commands.add_parser(action)
         command.add_argument("--session", required=True)
@@ -153,8 +162,14 @@ def main():
             elif args.command != "connect" or args.no_launch:
                 issues = []
                 project = identify(args.project, args.engine, issues)
-                result = (session.connect(args, {"project": str(project)}) if project else
-                          dict(success=False, issues=issues))
+                if not project:
+                    result = dict(success=False, issues=issues)
+                elif args.command in {"rev_discover", "rev_call"}:
+                    from revHub import revInvoke
+                    params = {k: v for k, v in vars(args).items() if k not in {"project", "engine", "editor", "command"}}
+                    result = revInvoke(project, args.editor, args.command, params)
+                else:
+                    result = session.connect(args, {"project": str(project)})
             else:
                 report = doctor(args)
                 result = session.connect(args, report) if report["success"] else report

@@ -122,7 +122,7 @@ def revPacket(key, request):
     return tag + b" " + body + b"\n"
 
 
-def editor_status(record, action="editor.status", request_id=None, baseline=None):
+def editor_status(record, action="editor.status", request_id=None, baseline=None, params=None):
     """Request fresh evidence from the editor thread. Never infer readiness from a PID."""
     port = record.get("port")
     if not isinstance(port, int) or not 0 < port < 65536:
@@ -138,10 +138,15 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
                    nonce=secrets.token_hex(16), expires=str(int(time.time() * 1000) + 5000))
     if baseline is not None:
         request["baseline"] = str(baseline)
+    if action == "rev_call":
+        request.update(target=params["target"], method=params["action"], arguments=params.get("arguments", {}))
+    packet = revPacket(key, request)
+    if len(packet) > 1024:
+        return failure("REQUEST_TOO_LARGE", "Signed packet exceeds the 1024 byte limit.")
     deadline = time.monotonic() + 5
+    operation = request.get("method", action)
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
-            packet = revPacket(key, request)
             conn.sendall(packet)
             buf = bytearray()
             while len(buf) < 8192 and time.monotonic() < deadline:
@@ -154,7 +159,7 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
                     break
         tag, _, body = bytes(buf).removesuffix(b"\n").partition(b" ")
         if not hmac.compare_digest(tag, hmac.digest(key, b"reply:" + packet[:64] + body, "sha256").hex().encode()):
-            if not buf or action == "rev.session.mark":
+            if not buf or operation == "rev.session.mark":
                 raise ValueError("Missing or invalid signed reply")
             return failure("BRIDGE_MISMATCH", "Invalid response signature.")
         reply = json.loads(body)
@@ -169,9 +174,9 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
             reply["issues"] = [reply["error"]]
         return dict(reply, project=record["project"], lastLaunchBuild=record.get("lastLaunchBuild"))
     except (OSError, ValueError) as exc:
-        if action == "rev.session.mark":
+        if operation == "rev.session.mark":
             return dict(failure("OUTCOME_UNKNOWN", "Query rev.request.status before any retry."),
-                        requestId=request_id, session=record["session"])
+                        requestId=request.get("arguments", {}).get("requestId", request_id), session=record["session"])
         return failure("BRIDGE_UNAVAILABLE", str(exc))
 
 
@@ -217,6 +222,8 @@ def connect(args, report):
                         if args.session != old["session"]:
                             return failure("STALE_SESSION", "Do not replay a write across sessions.")
                         return editor_status(old, args.command, args.request_id, getattr(args, "baseline", None))
+                    if args.command in {"rev_discover", "rev_call"}:
+                        return editor_status(old, args.command, params=args.params)
                     live = editor_status(old)
                     if args.command == "editor.status" or not live["success"]:
                         return live

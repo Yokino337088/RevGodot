@@ -115,42 +115,11 @@ String JiYeonEditorBridge::Dispatch(const String &line) {
 	reply["bridgeReady"] = true;
 
 	const int64_t remaining = expires.to_int() - int64_t(OS::get_singleton()->get_unix_time() * 1000);
-	String action = request.get("action", "");
 	if (remaining <= 0 || remaining > 5000) {
 		reply["error"] = "DEADLINE_EXCEEDED";
-	} else if (action == "rev.session.mark") {
-		// One session-local mutation. Never evict a receipt while its session is live.
-		String baseline = request.get("baseline", "");
-		const int *prior = receipts.getptr(id);
-		if (request.size() != 6 || request.get("baseline", "").get_type() != Variant::STRING) {
-			reply["error"] = "INVALID_ARGUMENTS";
-		} else if (prior) {
-			if (baseline != itos(*prior - 1)) {
-				reply["error"] = "REQUEST_CONFLICT";
-			} else {
-				reply["appliedRevision"] = *prior;
-				reply["replayed"] = true;
-			}
-		} else if (baseline != itos(receipts.size())) {
-			reply["error"] = "STALE_BASELINE";
-		} else if (receipts.size() >= 4096) {
-			reply["error"] = "SESSION_FULL";
-		} else {
-			int revision = receipts.size() + 1;
-			receipts.insert(id, revision);
-			reply["appliedRevision"] = revision;
-			reply["replayed"] = false;
-		}
-	} else if (action == "rev.request.status") {
-		const int *prior = receipts.getptr(id);
-		reply["found"] = prior != nullptr;
-		if (prior) {
-			reply["appliedRevision"] = *prior;
-		}
-	} else if (action != "editor.status") {
-		reply["error"] = "UNSUPPORTED_ACTION";
+	} else {
+		hub.Execute(request, reply);
 	}
-	reply["revision"] = receipts.size();
 	reply["success"] = !reply.has("error");
 	return Sign(tag, JSON::stringify(reply));
 }
