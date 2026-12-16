@@ -1,0 +1,4 @@
+interface:
+  display_name: "JiYeon · 研发调度"
+  short_description: "JiYeon 引擎的下一模块、工单依赖、架构取舍和进度回写。用户说继续下一个模块时用于此 fork。"
+  default_prompt: "请使用 $jiyeon-workflow 处理 JiYeon 的研发调度任务，先核对工程状态与验收条件。"

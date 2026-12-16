@@ -488,7 +488,10 @@ for name, path in modules_detected.items():
     sys.path.insert(0, path)
     import config
 
-    if env["modules_enabled_by_default"]:
+    # JiYeon requires the C# bindings even with a minimal module selection.
+    if name in ("mono", "gdscript"):
+        enabled = name == "mono"
+    elif env["modules_enabled_by_default"]:
         enabled = True
         try:
             enabled = config.is_enabled()
@@ -513,6 +516,10 @@ env.modules_detected = modules_detected
 # Update the environment again after all the module options are added.
 opts.Update(env, {**ARGUMENTS, **env.Dictionary()})
 Help(opts.GenerateHelpText(env))
+
+if env.get("module_gdscript_enabled", False) or not env.get("module_mono_enabled", False):
+    print_error("JiYeon requires module_mono_enabled=yes and module_gdscript_enabled=no.")
+    Exit(255)
 
 
 # FIXME: Tool assignment happening at this stage is a direct consequence of getting the platform logic AFTER the SCons
@@ -1164,6 +1171,11 @@ for name, path in modules_detected.items():
 
 env.module_list = modules_enabled
 methods.sort_module_list(env)
+
+# A module can be skipped during platform and dependency resolution.
+if "mono" not in env.module_list or "gdscript" in env.module_list:
+    print_error("JiYeon requires the C# module and excludes GDScript after dependency resolution.")
+    Exit(255)
 
 if env.editor_build:
     # Add editor-specific dependencies to the dependency graph.

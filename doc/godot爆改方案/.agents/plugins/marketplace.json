@@ -1,0 +1,20 @@
+{
+  "name": "jiyeon-local",
+  "interface": {
+    "displayName": "JiYeon Local"
+  },
+  "plugins": [
+    {
+      "name": "jiyeon-engine",
+      "source": {
+        "source": "local",
+        "path": "./codex_plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    }
+  ]
+}

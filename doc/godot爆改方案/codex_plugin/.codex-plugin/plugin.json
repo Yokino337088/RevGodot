@@ -1,0 +1,13 @@
+{
+  "name": "jiyeon-engine",
+  "version": "0.5.1",
+  "description": "JiYeon 2D 单机引擎研发技能，涵盖工单、CoreCLR、显式依赖与游戏域、工作台、Canvas 管线、技术美术、AI 自动化与轻量化。",
+  "author": {
+    "name": "JiYeon Engine"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "JiYeon Engine",
+    "shortDescription": "2D 单机引擎研发、游戏域、可编程渲染与 AI 全流程"
+  }
+}

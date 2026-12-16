@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1230" viewBox="0 0 1520 1230" role="img" aria-labelledby="title desc">
+<title id="title">JiYeon 2D 单机引擎架构</title><desc id="desc">编辑器与自动化共用编辑命令。项目文件通过导出进入游戏。C# 可直接调用 Godot，也可使用 Revolution C++ 服务。仅开发包包含调试桥。</desc>
+<defs><marker id="a0" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#48647a"/></marker><marker id="a1" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#9e500e"/></marker><marker id="a2" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#006c63"/></marker></defs>
+<rect x="0" y="0" width="1520" height="1230" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1520" height="111" rx="0" fill="#102b42" stroke="none" stroke-width="2"/>
+<text x="52" y="69" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="40" font-weight="700" text-anchor="start" fill="#fff">JiYeon   /   2D 单机引擎架构</text>
+<text x="1468" y="67" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="500" text-anchor="end" fill="#bbd7ea">设计稿    v0.5      /      Windows x64 首发</text>
+<text x="52" y="161" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#205cb1">01    制作与验证</text>
+<text x="1468" y="160" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#40586c">实线表示调用或数据流     ·     虚线仅供开发调试</text>
+<rect x="52" y="189" width="430" height="97" rx="15" fill="#e6efff" stroke="#acc6ef" stroke-width="2"/>
+<text x="267" y="227" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#205cb1">编辑器工作台  /  C# 工具脚本</text>
+<text x="267" y="263" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">原生 Dock  ·  GodotSharpEditor</text>
+<rect x="527" y="189" width="430" height="97" rx="15" fill="#e6efff" stroke="#acc6ef" stroke-width="2"/>
+<text x="742" y="227" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#205cb1">AI 与持续集成</text>
+<text x="742" y="263" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">RevCLI  /  RevMCP  /  计划断言</text>
+<rect x="1036" y="189" width="432" height="97" rx="15" fill="#fff1dc" stroke="#edc894" stroke-width="2"/>
+<text x="1252" y="227" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#9e500e">开发包调试桥</text>
+<text x="1252" y="263" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">GM  /  真实输入  /  截图与状态</text>
+<path d="M267 286V328" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<path d="M742 286V328" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<path d="M957 237H1034" fill="none" stroke="#9e500e" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#a1)"/>
+<rect x="52" y="330" width="905" height="97" rx="15" fill="#e6efff" stroke="#acc6ef" stroke-width="2"/>
+<text x="504.5" y="368" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#205cb1">C++ 编辑器工具    ·    统一命令与撤销</text>
+<text x="504.5" y="404" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">场景与 UI   /   域与依赖   /   Canvas 管线   /   调试与导出</text>
+<rect x="1036" y="330" width="432" height="97" rx="15" fill="#fff" stroke="#c6d5df" stroke-width="2"/>
+<text x="1252" y="368" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#102b42">外部编辑器</text>
+<text x="1252" y="404" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">直接改源文件  /  冲突时保留双方</text>
+<path d="M504 427V470" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<path d="M1252 427V470" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<rect x="52" y="472" width="1416" height="94" rx="15" fill="#102b42" stroke="none" stroke-width="2"/>
+<text x="82" y="512" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#fff">项目源文件</text>
+<text x="82" y="543" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#bbd7ea">唯一持久化来源</text>
+<text x="354" y="528" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="500" text-anchor="start" fill="#fff">场景 .tscn      /      资源 .tres      /      行为 .cs      /      着色器 .gdshader      /      原始素材</text>
+<path d="M875 566V634" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<path d="M122 566V917" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<text x="143" y="711" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#006c63">场景与资源</text>
+<text x="143" y="744" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#40586c">原生加载</text>
+<text x="168" y="615" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#006c63">02    游戏运行时</text>
+<text x="897" y="607" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#40586c">导入、编译与导出</text>
+<rect x="307" y="636" width="1161" height="97" rx="15" fill="#fff" stroke="#c6d5df" stroke-width="2"/>
+<text x="887.5" y="674" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#102b42">C# 游戏代码    ·    Microsoft CoreCLR</text>
+<text x="887.5" y="710" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">ClassDB 生成 GodotSharp 绑定    /    按需使用 Revolution.Sdk</text>
+<path d="M365 733V917" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<text x="385" y="815" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#006c63">原生 API 直达</text>
+<text x="385" y="849" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#40586c">普通节点不必经过框架</text>
+<path d="M1044 733V776" fill="none" stroke="#006c63" stroke-width="3"  marker-end="url(#a2)"/>
+<rect x="644" y="778" width="824" height="97" rx="15" fill="#e1f5ef" stroke="#95d5c7" stroke-width="2"/>
+<text x="1056" y="816" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#006c63">Revolution    ·    C++ 原生服务</text>
+<text x="1056" y="852" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">游戏域与租约    /    TA 与 ShowTime    /    2D 管线计划</text>
+<path d="M1044 875V917" fill="none" stroke="#006c63" stroke-width="3"  marker-end="url(#a2)"/>
+<rect x="52" y="919" width="1416" height="96" rx="15" fill="#d9eee9" stroke="#95d5c7" stroke-width="2"/>
+<text x="78" y="960" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#006c63">Godot 原生系统</text>
+<text x="78" y="991" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#40586c">唯一场景树与主循环</text>
+<text x="395" y="976" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#102b42">SceneTree     /     ResourceLoader     /     Control     /     CanvasLayer     /     2D 渲染与音频</text>
+<path d="M1468 238H1494V967H1470" fill="none" stroke="#9e500e" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#a1)"/>
+<text x="52" y="1062" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#102b42">03    单机发行</text>
+<text x="1468" y="1061" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#40586c">发行包移除编辑器、GM、调试桥与 Python 工具</text>
+<rect x="52" y="1091" width="436" height="97" rx="15" fill="#fff" stroke="#c6d5df" stroke-width="2"/>
+<text x="270" y="1129" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#102b42">完整安装包</text>
+<text x="270" y="1165" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">原生程序 + CoreCLR + 程序集 + PCK</text>
+<rect x="542" y="1091" width="436" height="97" rx="15" fill="#e1f5ef" stroke="#95d5c7" stroke-width="2"/>
+<text x="760" y="1129" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#006c63">离线运行</text>
+<text x="760" y="1165" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">res:// 读取随包内容</text>
+<rect x="1032" y="1091" width="436" height="97" rx="15" fill="#fff" stroke="#c6d5df" stroke-width="2"/>
+<text x="1250" y="1129" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#102b42">本地持久化</text>
+<text x="1250" y="1165" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#40586c">user:// 存档与偏好设置</text>
+<path d="M488 1139H540" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+<path d="M978 1139H1030" fill="none" stroke="#48647a" stroke-width="3"  marker-end="url(#a0)"/>
+</svg>

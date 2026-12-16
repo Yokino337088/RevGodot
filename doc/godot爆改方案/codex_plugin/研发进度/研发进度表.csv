@@ -1,0 +1,153 @@
+﻿编号,状态,任务与标准,前置,剩余阻塞,技能,完成日期,成果及验收记录
+B01,已完成,锁定 SCons 的 C# 与 GDScript 模块选择 · 三目标生成正确的模块清单，两个反向参数均被拒绝,,,jiyeon-coreclr,2026-12-15,"本轮只锁定构建模块。SConstruct 对三个 target 默认启用 mono 绑定、禁用 gdscript，参数解析和模块依赖解析后分别检查。模块名无法证明运行时身份。B08 才物理删除语言源码，H02–H05 验证微软 CoreCLR。
+
+Windows x64，Python 3.11，SCons 4.11.1 临时安装于 %TEMP%/jiyeon-scons-01，检测到 .NET SDK 10.0.402。因缺少 AccessKit 和 D3D12 依赖，本次仅通过命令行关闭二者，另有 ANGLE 缺依赖提示。以下在仓库根执行，安装了 SCons 的环境无需设置临时 PYTHONPATH。
+
+~~~powershell
+$env:PYTHONPATH = ""$env:TEMP\jiyeon-scons-01""
+foreach ($target in 'editor','template_debug','template_release') {
+    python -m SCons platform=windows arch=x86_64 accesskit=no d3d12=no target=$target modules/modules_enabled.gen.h
+    if ($LASTEXITCODE -ne 0) { throw ""Failed $target"" }
+    Select-String -Path modules/modules_enabled.gen.h -Pattern 'MODULE_(MONO|GDSCRIPT)_ENABLED'
+}
+~~~
+
+三次生成均退出 0，仅出现 MODULE_MONO_ENABLED。分别追加 module_gdscript_enabled=yes 或 module_mono_enabled=no 均在配置阶段拒绝，退出 255。未编译完整二进制。临时关闭的驱动不会改变仓库默认配置。"
+B02,已完成,建立 Windows x64 依赖清单与编辑器构建脚本 · 干净检出编出编辑器，记录 SDK、依赖与耗时,B01,,jiyeon-coreclr,2026-12-15,"[Windows x64 构建脚本](../../../misc/scripts/jiyeon_build_windows.py) 在仓库根执行。需要 Python 3.11、pip、curl.exe、Visual Studio C++ x64 工具和 Windows SDK。首次运行需联网。所有下载、解压和 Python 依赖保存在忽略目录 bin/b02，不改系统安装。用 -j 调整并行度。
+
+~~~powershell
+python misc/scripts/jiyeon_build_windows.py --prepare-only
+python misc/scripts/jiyeon_build_windows.py -j 12
+~~~
+
+|项目|本次记录|
+|---|---|
+|源码|f2547cfeea 加 B01 的 SConstruct 修改。沿用 B01 工作目录，无既有编辑器和目标文件。未另开第二份检出|
+|工具链|MSVC 工具识别为 Visual Studio 14.5，Windows SDK 10.0.26100.0，SCons 4.11.1，zstandard 0.25.0|
+|依赖|AccessKit 0.23.1、ANGLE chromium/8118.1、Mesa NIR 25.3.1-3、Agility SDK 1.618.5、WinPixEventRuntime 1.0.240308001。脚本附下载地址和 SHA-256，PIX 仅备齐依赖|
+|构建|windows、x86_64、editor、optimize=none，12 并行。首次缺 zstandard 中断，补装后续编成功，SCons 计时 6 分 13 秒，不含下载和前次中断。另用空缓存重新准备依赖通过，增量构建显示 up to date|
+|原生产物|bin/godot.windows.editor.x86_64.mono.exe，195014144 字节。同目录保留 .console.exe、D3D12Core.dll 和 d3d12SDKLayers.dll|
+|主程序 SHA-256|FA3B83687475636A3CE343F0902CC3660D71C650BC82B0781CC7D4FB7C8491AC|
+|验证|控制台 --version 返回 4.9.dev.mono.custom_build.f2547cfee。模块头有 MODULE_MONO_ENABLED，无 MODULE_GDSCRIPT_ENABLED|
+
+本次交付为未优化的原生编辑器构建。B03 才生成托管绑定与工具并验证 C# 项目启动。版本中的 mono 代表绑定模块，不证明已加载微软 CoreCLR。B08 仍需物理删除旧语言源码。"
+B03,已完成,生成 GodotSharp 绑定、构建托管工具 · 空白 C# 项目编译并进入编辑器,B02,,jiyeon-coreclr,2026-12-15,"'- 成果 · 使用 B02 编辑器生成 GodotSharp 和 GodotSharpEditor 绑定，编译 Debug/Release API、GodotTools 和本地 4.9.0-dev NuGet 包至 bin/GodotSharp，新增 misc/scripts/jiyeon_build_managed.py。
+- 验收 · 执行 --headless --generate-mono-glue ./modules/mono/glue 和 build_assemblies.py --godot-output-dir=./bin --godot-platform=windows 后，python misc/scripts/jiyeon_build_managed.py --verify-only 通过。本地包独立缓存编译临时 net10.0 Node2D 项目，零警告零错误。bin/b03/probe-editor.log 和 probe-game.log 分别记录 B03_EDITOR_READY 与 B03_GAME_READY，.NET 10.0.13。
+- 限制 · 无窗口编辑器和游戏进程验证，未测图形交互、导出模板或 CoreCLR 来源身份。"
+B04,已完成,构建 debug 和 release 模板 · 两种模板均能导出最小项目,B03,,jiyeon-coreclr,2026-12-16,"'- 成果 · Windows x64 C# 模板 bin/godot.windows.template_{debug,release}.x86_64.mono.exe 及控制台程序。python misc/scripts/jiyeon_build_windows.py -j 10 --target template_debug 或 template_release，采用上游默认优化。
+- 验收 · python misc/scripts/jiyeon_verify_templates.py 在 bin/b04/run-fahfs8h_ 创建临时 net10.0 Node2D 项目。两次导出均核对模板 SHA-256、非空 PCK 与无窗口独立进程。play-debug.log、play-release.log 分别输出 B04_READY_debug 和 B04_READY_release，.NET 10.0.13。模板为 92051968 和 77184000 字节。
+- 限制 · 早期无优化 Debug 文件消失原因未确定，默认优化重建后验收通过。仅本机无窗口验证，未验证干净机、图形交互或运行时身份。L01 仍暂停。"
+B05,可开始,清理 GDScript CLI、帮助与语言服务器入口 · 帮助和参数表无旧入口,B04,,jiyeon-coreclr,,
+B06,待前置,替换脚本、插件、Autoload 创建模板 · 三个入口仅创建 .cs,B05,B05,jiyeon-coreclr,,
+B07,待前置,清理 GDScript 专用测试、CI 和构建依赖 · 无旧模块时能生成三目标构建图,B06,B06,jiyeon-coreclr,,
+B08,待前置,删除 modules/gdscript，更新 B01 防回流规则 · 干净编译，脚本注册表只有 C#，旧字节码不可执行,B07,B07,jiyeon-coreclr,,
+B09,待前置,扫描旧脚本、嵌入资源、插件与动态引用 · 输出迁移报告，源文件哈希不变,B08,B08,jiyeon-coreclr,,
+B10,待前置,制作旧场景迁移副本和字段比对工具 · C# 副本保留信号、字段、引用，原件可恢复,B09,B09,jiyeon-coreclr,,
+H01,可开始,固定微软 SDK、运行时包及校验清单 · 版本、架构或哈希错误时拒绝启动,B04,,jiyeon-coreclr,,
+H02,待前置,编辑器 hostfxr 解析与身份日志 · 记录实际 coreclr.dll 路径与版本,H01,H01,jiyeon-coreclr,,
+H03,待前置,Player 自包含导出，移除 Mono VM 和 NativeAOT 回退 · 无 SDK 的 Windows 机器可启动，缺 DLL 明确失败,H02,H02,jiyeon-coreclr,,
+H04,待前置,程序集重载和事件解绑 · 重编译后无旧监听，失败可重启恢复,H03,H03,jiyeon-coreclr,,
+H05,待前置,检查第三方脚本注册与发行包依赖 · 额外脚本语言被拒绝，三目标均有身份记录,H04,H04,jiyeon-coreclr,,
+A01,可开始,RevCLI 识别 project.godot 与离线体检 · 混合仓库不误选 Unity，缺 SDK 有诊断,B03,,jiyeon-automation,,
+A02,待前置,离线创建工程与启动、重连 · 从空目录生成 C# 项目并恢复会话,A01,A01,jiyeon-automation,,
+A03,待前置,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,A02,jiyeon-automation,,
+A04,待前置,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,A03,jiyeon-automation,,
+A05,待前置,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,A04,jiyeon-automation,,
+A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02","A05,H02",jiyeon-automation,,
+A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,
+A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,
+A09,待前置,日志、截图、帧号与报告 · 一次失败可关联输入、状态和画面,A08,A08,jiyeon-automation,,
+R01,待前置,原生场景夹具和语义快照 · 启停插件无 Git 差异,"B03,A05",A05,jiyeon-editor,,
+R02,待前置,共享编辑操作与文本刷新 · 原生树、卡片原型、外部改值一致,R01,R01,jiyeon-editor,,
+R03,待前置,UID 与场景 ID 链索引 · 复制、改名、换父后不串改,R02,R02,jiyeon-editor,,
+R04,待前置,共享源与实例副本编辑 · 只修改预期引用，撤销恢复,R03,R03,jiyeon-editor,,
+R05,待前置,导入缓存和地址索引重建 · 干净检出可还原依赖,R04,R04,jiyeon-editor,,
+R06,待前置,精灵图集重导入与覆盖检测 · 失效引用给出冲突位置,R05,R05,jiyeon-editor,,
+R07,待前置,基线哈希、暂存、备份和冲突恢复 · 并发或中断无静默覆盖,R06,R06,jiyeon-editor,,
+R08,待前置,user:// 存档和用户覆盖 · 只读安装目录可运行与恢复,R07,R07,jiyeon-editor,,
+R09,待前置,原生编辑器兼容检查 · 关闭工作台且保留依赖时资产可编辑,R08,R08,jiyeon-editor,,
+R10,待前置,自定义 Loader/Saver 与版本迁移 · 文本、二进制、未知字段夹具往返通过,R09,R09,jiyeon-editor,,
+E01,待前置,2D 默认项目模板、SDK 锁和工程入口 · 新建及打开旧项目均不强制迁移,"R04,A07","R04,A07",jiyeon-editor,,
+E02,待前置,Dock 布局、重置、快捷键 · 重启保留布局，输入框不抢键,E01,E01,jiyeon-editor,,
+E03,待前置,Hierarchy 投影与原生树同步选择 · 切换不改场景，未知节点可见,E02,E02,jiyeon-editor,,
+E04,待前置,Project 网格、搜索、拖放及引用查询 · 可浏览整个 res:// 并定位源,E03,E03,jiyeon-editor,,
+E05,待前置,Inspector 卡片和导出字段绑定 · 编辑同一节点，重开值一致,E04,E04,jiyeon-editor,,
+E06,待前置,添加、删除和重排组件 · owner 正确，Undo/Redo 后保存不丢失,E05,E05,jiyeon-editor,,
+E07,待前置,宿主约束、依赖与多选编辑 · 拒绝非法碰撞层级，多选无串改,E06,E06,jiyeon-editor,,
+E08,待前置,Scene/Game、暂停、步进和 Console 跳转 · 编译错误可定位，运行副本不污染编辑态,E07,E07,jiyeon-editor,,
+E09,待前置,远程 Inspector 和显式复制字段 · 会话过期拒写，复制可撤销,E08,E08,jiyeon-editor,,
+E10,待前置,固定内置工作台与插件边界 · 无重复注册，关闭工作台可原生编辑,E09,E09,jiyeon-editor,,
+P01,待前置,场景保存为 Prefab 和拖入实例 · 同源双实例重开后可分别定位,"E06,R07","E06,R07",jiyeon-editor,,
+P02,待前置,根属性代理、覆盖列表和 Revert · A 恢复源值，B 不受影响,P01,P01,jiyeon-editor,,
+P03,待前置,内部组件覆盖与局部资源 · 共享材质不被意外覆盖,P02,P02,jiyeon-editor,,
+P04,待前置,Apply 预览、源版本检查和跨文件回滚 · 模拟中断能恢复两份文件,P03,P03,jiyeon-editor,,
+P05,待前置,嵌套场景、变体和结构覆盖 · 嵌套失效引用阻止写入并可定位,P04,P04,jiyeon-editor,,
+N01,待前置,建立 modules/revolution，注册最小 C++ 服务和会话类型，编辑器能枚举,"B03,L01",L01,jiyeon-domain,,
+N02,待前置,注册编辑器查询方法，生成 GodotSharp 与 GodotSharpEditor，分别编译游戏和工具示例，校验模板 API 哈希,"N01,B04",N01,jiyeon-domain,,
+N03,待前置,C# 一次提交百个计时器，C++ 批量通知，释放幂等且无残留,N02,N02,jiyeon-domain,,
+N04,待前置,绑定重载与旧句柄隔离，核对游戏、编辑器和开发版 API，发行包不引用工具程序集,"N03,H04","N03,H04",jiyeon-domain,,
+T01,待前置,建立原生 TA 模块和材质检查，定位纹理、通道、Shader 与参数来源,"C07,N04","C07,N04",jiyeon-showtime,,
+T02,待前置,Sprite2D 实例材质、Light2D、遮挡与粒子预设，双角色互不污染,T01,T01,jiyeon-showtime,,
+T03,待前置,图集与烘焙配方，按挤边、法线、距离场分子单，重建不覆盖源,"T01,C08","T01,C08",jiyeon-showtime,,
+T04,待前置,核对七个 ta.* 动作、帧事件、画质与 GPU 证据，面板关闭仍可调用,"T02,T03,A09","T02,T03,A09",jiyeon-showtime,,
+S01,待前置,原生 ShowTime 蓝图和 C# 链式 API，代码与资源入口共享求值器,"T01,F07","T01,F07",jiyeon-showtime,,
+S02,待前置,2D 精灵、骨骼、相机缩放、表情、灯光与阶段推进，按轨道类型分子单,"S01,T02","S01,T02",jiyeon-showtime,,
+S03,待前置,换绑、暂停、Seek、Cue 与退场，失败保留原演员，定位不重复音效,"S02,C05","S02,C05",jiyeon-showtime,,
+S04,待前置,动态发现演出动作，双会话抓帧、取消和 20 轮清理验证,"S03,A09","S03,A09",jiyeon-showtime,,
+F01,待前置,Resource 配置与每实例运行状态，信号通知 · 无重复模型库，修改 A 不污染 B 和源资源,N03,N03,jiyeon-domain,,
+F02,待前置,按需取得场景上下文，复用 Godot 日志 · 空项目无隐藏节点、服务定位器或强制单例,F01,F01,jiyeon-domain,,
+F03,待前置,接 Q02，游戏域租约与信号解绑，业务流程留给项目 · 关闭会话后无订阅残留或共享对象误释放,"F02,Q02","F02,Q02",jiyeon-domain,,
+F04,待前置,验证普通节点帧处理、暂停与优先级 · 无第二套 Update，物理步不重复,F03,F03,jiyeon-domain,,
+F05,待前置,启停、换父与销毁语义 · 换父不销毁，释放只触发一次,F04,F04,jiyeon-domain,,
+F06,待前置,原生 Timer、Tween、信号及批量计时取消 · 暂停和时间缩放遵循场景树，无额外任务调度器,F05,F05,jiyeon-domain,,
+F07,待前置,高频 PackedScene 节点池与租约回收 · 归还后旧任务不影响重租，普通节点不入池,F06,F06,jiyeon-domain,,
+F08,待前置,原生场景切换、当前场景独立启动与前后台通知 · 无启动场景依赖，切换清理旧会话,F07,F07,jiyeon-domain,,
+F09,待前置,本地存档检查点与编辑器导出类型检查 · 旧存档可恢复，反射与动态类型在实包可用,F08,F08,jiyeon-domain,,
+C01,待前置,ResourceLoader 并发合并、取消与持有者诊断 · 取消一方不影响其他引用，无平行缓存,"F08,R08,A08","F08,R08,A08",jiyeon-domain,,
+C02,待前置,InputMap、手势和可回收输入屏蔽 · 界面和玩法输入隔离,C01,C01,jiyeon-domain,,
+C03,待前置,Control 虚拟列表、信号绑定检查与可选面板骨架生成 · 原生面板可用，重复打开无重复绑定,C02,C02,jiyeon-domain,,
+C04,待前置,Popup、焦点、UI 自动化输入 · 两层弹窗不穿透，关闭后焦点恢复,C03,C03,jiyeon-domain,,
+C05,待前置,原生音频总线上的并发限制与声音归还 · 退出会话不打断其他声音,C04,C04,jiyeon-domain,,
+C06,待前置,C++ 编辑器表格导入、差异预览和类型生成 · C# 工具脚本可调用，坏引用定位到行，公式不被覆盖,C05,C05,jiyeon-editor,,
+C07,待前置,RevShader 参数、材质与 TA 预览 · 单实例改色，归池后恢复,C06,C06,jiyeon-showtime,,
+C08,待前置,原生导出预设、引用链分析、动态资源声明与本地体积快照 · 追溯 PCK 到源文件，缺引用阻止交付,C07,C07,jiyeon-editor,,
+D01,待前置,AI 空工程生成双角色，60 Hz 真实输入 60 步水平位移分别为 120 和 240 像素，停止后无污染,"P02,C04,A09,D06","P02,C04,A09,D06",jiyeon-automation,,
+D02,待前置,整版 Windows 导出，独立开发包复跑 D01，发行包断网首启，无调试桥,"H05,C08,D01","H05,C08,D01",jiyeon-performance,,
+D03,待前置,GitHub Actions 干净构建、读写和旧工程保护，归档版本、日志、哈希,"D02,B10","D02,B10",jiyeon-automation,,
+D04,待前置,100 至 10000 行为的调度、分配、帧耗时与迭代基线,F07,F07,jiyeon-performance,,
+D05,待前置,比较托管参考、逐项跨界与原生批处理的总成本,D04,D04,jiyeon-performance,,
+D06,待前置,TileMapLayer、像素对齐、碰撞与 Control 锚点，整数与非整数缩放复验,"E01,C04","E01,C04",jiyeon-editor,,
+D07,待前置,技术美术与演出联合验收，独立包按分镜抓帧并核对退出恢复,"S04,T04,D02","S04,T04,D02",jiyeon-showtime,,
+D10,待前置,Android CoreCLR 最小真机包，核验运行时后决定是否开放,H05,H05,jiyeon-coreclr,,
+D11,待前置,RevAndroid 设备选择、日志与真机复跑 D01,"D10,D02","D10,D02",jiyeon-automation,,
+D12,待前置,Linux、macOS 各开一张子单验证宿主与导出，未验证不声明支持,H05,H05,jiyeon-coreclr,,
+D13,待前置,逐项评估 171 个来源动作，合并重复语义，按原生命令生成 CLI/MCP 目录，禁止恢复已裁项,A05,A05,jiyeon-automation,,
+D14,待前置,同步 Wiki、插件技能和升级说明，检查每项上游补丁的保留理由与回归证据,"D03,D13","D03,D13",jiyeon-workflow,,
+L01,已暂停,【暂停】已保留五轮计时，前台待机采样需用户明确恢复。固定空项目夹具，采集编辑器启动、首玩、进程树待机和单行迭代基线,B03,,jiyeon-performance,,
+L02,可开始,拆分开发机安装、Player、运行时和缓存大小，对比 speed 与 size 的同功能产物,B04,,jiyeon-performance,,
+L03,待前置,按注册结果生成能力目录，无额外插件管理器，未打开面板也可调用,A05,A05,jiyeon-performance,,
+L04,待前置,延迟初始化重型 Dock、虚拟化列表，复测启动及首次打开总时间,E05,E05,jiyeon-performance,,
+L05,待前置,依赖增量导入与缩略图取消，改单个材质不触发全量导入,R07,R07,jiyeon-performance,,
+L06,待前置,拆业务与工具程序集，单行业务变更不重编无关 SDK,"F01,H04","F01,H04",jiyeon-performance,,
+L07,待前置,命令目录缓存、增量查询、按需截图，复测断线恢复与空闲 CPU,"A09,L03","A09,L03",jiyeon-performance,,
+L08,待前置,仅活跃会话执行批处理，限制节点池与日志，循环启停检查资源回收,"F07,D04","F07,D04",jiyeon-performance,,
+L09,待前置,干净机断网首启、只读安装目录、随包资源与旧档迁移，无外联及用户目录补丁扫描,"C08,D02","C08,D02",jiyeon-performance,,
+L10,待前置,CI 比较能力清单和性能报告，回归时恢复稳定配置。每个新扩展上线补冷调用用例,"D03,L07,L08,L09","D03,L07,L08,L09",jiyeon-performance,,
+Q01,待前置,GameRoot 装配样例、构造参数与导出引用，独立房间和并行双实例计分隔离,N02,N02,jiyeon-domain,,
+Q02,待前置,DomainHost、父子句柄、租约和代次，同名重开拒绝旧回调,"Q01,N03","Q01,N03",jiyeon-domain,,
+Q03,待前置,纯业务单元启动去重、令牌挂起与恢复，暂停房间仍可操作菜单,Q02,Q02,jiyeon-domain,,
+Q04,待前置,候选房间预取，转交与主线程提交；失败不影响当前房间和音乐,"Q03,C01","Q03,C01",jiyeon-domain,,
+Q05,待前置,关域分步回收与报告，子域先关，异常不中断，重入关闭幂等,"Q03,C05","Q03,C05",jiyeon-domain,,
+Q06,待前置,依赖与域树检查器、自动化查询，双局和 20 次切房后无残留,"Q04,Q05,A08","Q04,Q05,A08",jiyeon-domain,,
+V01,待前置,基准场景固定 Sprite、TileMapLayer、Light2D、透明、裁剪与 HUD，记录原生帧,"B03,L01",L01,jiyeon-canvas,,
+V02,待前置,可读写管线 Resource、视口用途和 C# 绑定，保存重开不丢字段,"V01,N02","V01,N02",jiyeon-canvas,,
+V03,待前置,编译阶段依赖与附件契约，非法读写和循环定位到属性与 Pass,V02,V02,jiyeon-canvas,,
+V04,待前置,在 Canvas 层边界接入执行计划，空计划没有新绘制、全屏复制或附件,V03,V03,jiyeon-canvas,,
+V05,待前置,实现 RD 调色和原尺寸 UI 合成，验证像素边缘、灯光、透明和无 HUD,V04,V04,jiyeon-canvas,,
+V06,待前置,GLES3 兼容执行与显式降级，切换分辨率和质量档无黑屏,V05,V05,jiyeon-canvas,,
+V07,待前置,分屏、图鉴预览、域覆盖与历史退役，20 次切换无跨视口污染,"V06,Q05","V06,Q05",jiyeon-canvas,,
+V08,待前置,C++ 检查器、C# 脚本和 AI 诊断同一计划，帧证据与性能分测,"V07,T04,A09","V07,T04,A09",jiyeon-canvas,,
+I01,待前置,从需求生成可恢复的 2D 计划，空工程到可编译场景，注入编译错误并恢复,"A07,E01,R02","A07,E01,R02",jiyeon-automation,,
+I02,待前置,真实操作拾取、暂停、切房、保存重开，迟到回调不影响新域,"I01,D01,Q06","I01,D01,Q06",jiyeon-automation,,
+I03,待前置,AI 配置演出与世界调色，故障定位到 Pass，修复后按相同帧复验,"I02,V08,S04","I02,V08,S04",jiyeon-automation,,
+I04,待前置,独立开发包与离线发行包分别验收，产出性能、画面、日志、变更与清理证据,"I03,D03,L10","I03,D03,L10",jiyeon-automation,,

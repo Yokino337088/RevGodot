@@ -1,0 +1,4 @@
+interface:
+  display_name: "JiYeon · 2D 技术美术与演出"
+  short_description: "制作或调试 JiYeon 精灵、材质、图集、2D 灯光、ShowTime、镜头预览与帧证据。"
+  default_prompt: "请使用 $jiyeon-showtime 处理 JiYeon 的2D 技术美术与演出任务，先核对工程状态与验收条件。"
