@@ -1,3 +1,9 @@
+# RevGodot 贡献指南
+
+**向 RevGodot 提交代码或文档时，标题和正文统一用简体中文。** 提交前请阅读[项目最高宪法](AGENTS.md)。本分支的议题与合并请求提交到 [RevGodot](https://github.com/Yokino337088/RevGodot)，复现信息请附提交号、系统、触发步骤和日志。不要把分支特有的问题发给上游。
+
+下方保留 Godot 上游贡献流程，供向上游单独贡献时参考。向上游提交请另行遵守对方当前规则。
+
 # Contributors guidelines
 
 This document summarizes the most important points for people interested in
@@ -109,15 +115,14 @@ changelog or in the GitHub interface unless you click the "expand" button.
 Try to keep that first line under 72 characters, but you can go slightly above
 if necessary to keep the sentence clear.
 
-It should be written in English, starting with a capital letter, and usually
-with a verb in imperative form. A typical bugfix would start with "Fix", while
-the addition of a new feature would start with "Add". A prefix can be added to
-specify the engine area affected by the commit. Some examples:
+**RevGodot 的提交标题与正文必须使用简体中文。** 代码名和 API 保留原拼写。合并、回滚与网页编辑器生成的默认标题也要检查。标题与正文之间空一行。
 
-- Add C# iOS support
-- Show doc tooltips when hovering properties in the theme editor
-- Fix GLES3 instanced rendering color and custom data defaults
-- Core: Fix `Object::has_method()` for script static methods
+```text
+A03 增加 C# 编译失败时的编辑器状态查询
+
+将状态查询放进原生主线程，使项目编译失败时仍可读取编辑器帧号。
+已验证慢连接与过期会话不会影响正常查询。
+```
 
 If your commit fixes a reported issue, please include it in the _description_
 of the PR (not in the title, or the commit message) using one of the
@@ -125,25 +130,6 @@ of the PR (not in the title, or the commit message) using one of the
 such as "Fixes #1234". This will cause the issue to be closed automatically if
 the PR is merged. Adding it to the commit message is easier, but adds a lot of
 unnecessary updates in the issue distracting from the thread.
-
-Here's an example of a well-formatted commit message (note how the extended
-description is also manually wrapped at 80 chars for readability):
-
-```text
-Prevent French fries carbonization by fixing heat regulation
-
-When using the French fries frying module, Godot would not regulate the heat
-and thus bring the oil bath to supercritical liquid conditions, thus causing
-unwanted side effects in the physics engine.
-
-By fixing the regulation system via an added binding to the internal feature,
-this commit now ensures that Godot will not go past the ebullition temperature
-of cooking oil under normal atmospheric conditions.
-```
-
-**Note:** When using the GitHub online editor or its drag-and-drop
-feature, *please* edit the commit title to something meaningful. Commits named
-"Update my_file.cpp" won't be accepted.
 
 ### Document your changes
 

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="968" viewBox="0 0 1360 968" role="img" aria-labelledby="title desc">
+<title id="title">RevGodot 架构 · 从源文件到游戏，从命令到编辑器</title>
+<desc id="desc">左侧是完成的 C# 编译、场景与 Windows 导出流程。右侧是 RevCLI 通过本机 C++ 桥查询无窗口编辑器的流程。底部虚线列出待实现的能力。</desc>
+<rect x="0" y="0" width="1360" height="968" rx="0" fill="#f3f6fb" stroke="none" stroke-width="2" />
+<rect x="0" y="0" width="1360" height="116" rx="0" fill="#10253d" stroke="none" stroke-width="2" />
+<g transform="translate(50 25) scale(6)" fill="#63e4c6"><path d="M2 0h7v1h1v1h1v7H9v2H7V9H4v2H2V9H0V2h1V1h1z"/><path d="M2 3h7v4H2z" fill="#10253d"/><path d="M3 4h1v2H3zM7 4h1v2H7z" fill="#fff"/></g>
+<text x="146" y="73" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="48" font-weight="700" text-anchor="start" fill="#fff">RevGodot</text>
+<text x="1312" y="69" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="500" text-anchor="end" fill="#c1daf9">Windows x64   /   已验证至 A03</text>
+<text x="48" y="174" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#1550a2">01    游戏怎样跑起来？</text>
+<rect x="48" y="202" width="616" height="109" rx="16" fill="#fff" stroke="#b5ccee" stroke-width="2" />
+<text x="73" y="245" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">工程源文件</text>
+<text x="73" y="284" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">场景 .tscn   /   资源 .tres   /   行为 .cs</text>
+<path d="M99 313v28m-8-7l8 9 8-9" fill="none" stroke="#1550a2" stroke-width="3.5"/>
+<text x="126" y="340" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#1550a2">载入场景、编译脚本</text>
+<rect x="48" y="355" width="616" height="109" rx="16" fill="#fff" stroke="#b5ccee" stroke-width="2" />
+<text x="73" y="398" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">Godot 原生场景树  +  C#</text>
+<text x="73" y="437" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">GodotSharp 绑定把 C# 调用交给引擎</text>
+<path d="M99 466v28m-8-7l8 9 8-9" fill="none" stroke="#1550a2" stroke-width="3.5"/>
+<text x="126" y="493" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#1550a2">按导出预设打包</text>
+<rect x="48" y="508" width="616" height="109" rx="16" fill="#fff" stroke="#b5ccee" stroke-width="2" />
+<text x="73" y="551" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">Windows 导出模板</text>
+<text x="73" y="590" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">Debug 用于调试，Release 用于发布</text>
+<path d="M99 619v28m-8-7l8 9 8-9" fill="none" stroke="#1550a2" stroke-width="3.5"/>
+<text x="126" y="646" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#1550a2">在独立进程里验证脚本</text>
+<rect x="48" y="661" width="616" height="109" rx="16" fill="#e1edff" stroke="#b5ccee" stroke-width="2" />
+<text x="73" y="704" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#1550a2">本地游戏</text>
+<text x="73" y="743" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">程序、.NET 运行库、程序集和 PCK 资源包</text>
+<text x="696" y="174" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#00665d">02    脚本写错了，谁还能回答？</text>
+<rect x="696" y="202" width="616" height="109" rx="16" fill="#fff" stroke="#a6d6cd" stroke-width="2" />
+<text x="721" y="245" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">开发者或 AI 调用 RevCLI</text>
+<text x="721" y="284" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">doctor 体检   /   connect 启动或重连</text>
+<path d="M747 313v28m-8-7l8 9 8-9" fill="none" stroke="#00665d" stroke-width="3.5"/>
+<text x="774" y="340" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#00665d">按需开启本机会话</text>
+<rect x="696" y="355" width="616" height="109" rx="16" fill="#fff" stroke="#a6d6cd" stroke-width="2" />
+<text x="721" y="398" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">无窗口编辑器</text>
+<text x="721" y="437" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">仅本机连接，核对项目、进程与会话</text>
+<path d="M747 466v28m-8-7l8 9 8-9" fill="none" stroke="#00665d" stroke-width="3.5"/>
+<text x="774" y="493" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#00665d">发送只读查询</text>
+<rect x="696" y="508" width="616" height="109" rx="16" fill="#fff" stroke="#a6d6cd" stroke-width="2" />
+<text x="721" y="551" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#122943">C++ 原生桥</text>
+<text x="721" y="590" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">EditorNode 主线程处理 editor.status</text>
+<path d="M747 619v28m-8-7l8 9 8-9" fill="none" stroke="#00665d" stroke-width="3.5"/>
+<text x="774" y="646" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="20" font-weight="500" text-anchor="start" fill="#00665d">原生响应与编译结果汇总</text>
+<rect x="696" y="661" width="616" height="109" rx="16" fill="#def5ed" stroke="#a6d6cd" stroke-width="2" />
+<text x="721" y="704" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#00665d">分开读两份结果</text>
+<text x="721" y="743" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#344d68">编辑器是否响应  +  启动时 C# 是否编译成功</text>
+<rect x="48" y="807" width="1264" height="120" rx="14" fill="#fff6e6" stroke="#b98747" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="77" y="854" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#884716">路线图   /   尚未交付</text>
+<text x="77" y="897" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#122943">游戏域与回收     ·     组件面板与场景覆盖     ·     可编程 2D 管线     ·     ShowTime 演出     ·     AI 自动验收</text>
+</svg>

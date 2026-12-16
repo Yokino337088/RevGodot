@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · 游戏域与依赖"
-  short_description: "实现或审查 JiYeon 的域管理、C++ 原生服务、无单例装配、2D 房间切换、UI、存档和资源租约。"
-  default_prompt: "请使用 $jiyeon-domain 处理 JiYeon 的游戏域与依赖任务，先核对工程状态与验收条件。"
+  display_name: "RevGodot · 游戏域与依赖"
+  short_description: "实现或审查 RevGodot 的域管理、C++ 原生服务、无单例装配、2D 房间切换、UI、存档和资源租约。"
+  default_prompt: "请使用 $jiyeon-domain 处理 RevGodot 的游戏域与依赖任务，先核对工程状态与验收条件。"

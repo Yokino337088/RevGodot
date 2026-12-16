@@ -22,7 +22,7 @@ AI 在空工程创建 TileMapLayer 地图、双角色碰撞、拾取、相机、
 |故障与性能|管理分配、GC 和跨语言调用，托管异常较易定位，仍可能导致进程退出|适合连续内存、批量计算和引擎内部访问。原生崩溃可能连带编辑器退出|
 |交付|需匹配 .NET 编辑器、SDK 和导出模板，移动端须验证 CoreCLR、裁剪与依赖|需按平台架构交付原生库或自编模板，核对扩展 API 兼容性|
 
-上游 modules/mono/config.py 默认关闭。JiYeon 的 B01 已在 SConstruct 中启用并锁定绑定，仍须检查平台 supported。platform/windows/detect.py 第 274 行、android 第 105 行、ios 第 74 行声明 mono。Web 的 detect.py 未见同类声明，不能承诺 Web C# 导出。Web 暂不列入支持目标。modules/mono/csharp_script.cpp 第 563 行有程序集重载入口。core/extension/gdextension_manager.cpp 第 160–175 行对扩展重载有明确限制。两者都不承诺无损保留运行状态。
+上游 modules/mono/config.py 默认关闭。RevGodot 的 B01 已在 SConstruct 中启用并锁定绑定，仍须检查平台 supported。platform/windows/detect.py 第 274 行、android 第 105 行、ios 第 74 行声明 mono。Web 的 detect.py 未见同类声明，不能承诺 Web C# 导出。Web 暂不列入支持目标。modules/mono/csharp_script.cpp 第 563 行有程序集重载入口。core/extension/gdextension_manager.cpp 第 160–175 行对扩展重载有明确限制。两者都不承诺无损保留运行状态。
 
 **框架边界**。[Revolution 原生内核、技术美术与 ShowTime](原生内核与技术美术演出.md)由 C++ 承担调度、状态与批量执行，C# 负责业务编排。D04/D05 比较纯托管、逐项跨界与原生批处理。
 
@@ -86,4 +86,4 @@ AI 在空工程创建 TileMapLayer 地图、双角色碰撞、拾取、相机、
 * P2 接独立 Player、导出、性能采样、CI 与发行版检查。P3 评估 Android CoreCLR 真机，P4 完成 TA 与 ShowTime 制作工具及冷调用验收。每个扩展自报版本和能力。
 * 171 项是迁移审计范围。衡量进度使用通过的端到端场景数、断线恢复率、失败可定位率和误写次数。原估算未覆盖全部动作重做，P0 后按真实迁移成本重估。
 
-本文依据本地源码静态检查。未注册 Godot 后端，未启动 Unity 或 Godot，也未执行自动化回归。
+本文依据本地源码静态检查。已在 Windows x64 验证独立 RevCLI 的 A01–A03 入口。RevMCP 后端和完整游戏验收仍是计划。

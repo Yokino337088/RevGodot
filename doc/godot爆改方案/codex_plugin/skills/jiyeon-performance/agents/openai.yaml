@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · 轻量化与发行"
-  short_description: "JiYeon 2D 编辑器或 Player 性能预算、离线导出、模块裁剪与 AI 自动化成本检查。"
-  default_prompt: "请使用 $jiyeon-performance 处理 JiYeon 的轻量化与发行任务，先核对工程状态与验收条件。"
+  display_name: "RevGodot · 轻量化与发行"
+  short_description: "RevGodot 2D 编辑器或 Player 性能预算、离线导出、模块裁剪与 AI 自动化成本检查。"
+  default_prompt: "请使用 $jiyeon-performance 处理 RevGodot 的轻量化与发行任务，先核对工程状态与验收条件。"

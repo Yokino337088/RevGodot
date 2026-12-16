@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · 构建与绑定"
+  display_name: "RevGodot · 构建与绑定"
   short_description: "编译 Windows 编辑器、生成 GodotSharp 绑定并核查 CoreCLR 与模板"
-  default_prompt: "请使用 $jiyeon-coreclr 检查 JiYeon 构建与绑定，先核对当前任务。"
+  default_prompt: "请使用 $jiyeon-coreclr 检查 RevGodot 构建与绑定，先核对当前任务。"

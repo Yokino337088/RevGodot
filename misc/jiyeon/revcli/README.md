@@ -1,4 +1,4 @@
-# JiYeon RevCLI · A01–A03
+# RevGodot RevCLI · A01–A03
 
 从引擎仓库根目录执行，替换项目路径。Python 3.11 即可。
 

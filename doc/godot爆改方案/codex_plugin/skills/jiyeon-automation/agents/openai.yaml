@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · AI 全流程开发"
-  short_description: "JiYeon 的 2D 游戏制作与验收闭环、RevCLI 或 RevMCP 后端、GM、故障修复、CI 和开发包回放"
-  default_prompt: "请使用 $jiyeon-automation 处理 JiYeon 的AI 全流程开发任务，先核对工程状态与验收条件。"
+  display_name: "RevGodot · AI 全流程开发"
+  short_description: "RevGodot 的 2D 游戏制作与验收闭环、RevCLI 或 RevMCP 后端、GM、故障修复、CI 和开发包回放"
+  default_prompt: "请使用 $jiyeon-automation 处理 RevGodot 的AI 全流程开发任务，先核对工程状态与验收条件。"

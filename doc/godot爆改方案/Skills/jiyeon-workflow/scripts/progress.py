@@ -1,4 +1,4 @@
-"""JiYeon progress: run from the live source checkout. No third-party dependencies."""
+"""RevGodot progress: run from the live source checkout. No third-party dependencies."""
 import argparse
 import csv
 import io
@@ -80,7 +80,7 @@ def run():
         source = re.sub(r"建议下一项 .*?。",f"建议下一项 **{label}**。",source,count=1)
         source = re.sub(r"共 \d+ 项有效任务，已完成 \d+ 项",f"共 {total} 项有效任务，已完成 {count} 项",source,count=1)
         overview = re.sub(r"(?m)^(\[每日开发任务表与完成记录\].*? · ).*$",lambda m:m[1]+summary,home.read_text(encoding="utf-8-sig"))
-        md = ["# JiYeon 研发进度",summary,"[完整任务表](研发进度表.csv) · 根据源码工作树的每日开发任务表生成。插件缓存只作快照，请勿手改。","## 可开始"]
+        md = ["# RevGodot 研发进度",summary,"[完整任务表](研发进度表.csv) · 根据源码工作树的每日开发任务表生成。插件缓存只作快照，请勿手改。","## 可开始"]
         md.extend(f"- {i} · {items[i]['goal']}" for i in ready)
         md.extend(f"暂停 {i} · {t['goal']}" for i,t in items.items() if t["paused"] and not t["done"])
         md.append("## 已完成与验收证据")

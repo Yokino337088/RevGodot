@@ -1,4 +1,4 @@
-# JiYeon 轻量化与 Revolution 工作流保障
+# RevGodot 轻量化与 Revolution 工作流保障
 
 [总方案](README.md) · [每日任务 L01–L10](每日开发任务表.md) · [AI 工作流](AI全流程开发与脚本语言决策.md) · [资源契约](资源开放与双向编辑规范.md) · [运行时](CoreCLR与脚本裁剪.md)
 

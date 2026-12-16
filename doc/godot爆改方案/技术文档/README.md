@@ -1,4 +1,4 @@
-﻿# JiYeon Engine 技术方案 v0.5
+﻿# RevGodot 技术方案 v0.5
 
 **首发做轻量、离线、AI 能完整操作的 2D 引擎。** Windows x64、C# 与微软 CoreCLR。默认模板围绕 Sprite2D、TileMapLayer、CharacterBody2D、Camera2D、CanvasLayer、Control 和 2D 动画设计。3D 保留上游兼容，暂不新增专用能力。下述新接口是设计目标。
 
@@ -6,19 +6,19 @@
 
 **三条决策**。场景根显式装配依赖，游戏域负责资源与行为寿命。渲染按视口和 Canvas 层扩展，空计划直通。每个制作动作同步交付 C++ 操作、C# 入口、AI 可发现描述与可验证结果。以 AI 能从空目录完成一间可玩房间、修复故障、保存重开、导出并离线验收作为交付标准。
 
-2026-12-15 · 架构评审稿 · Godot 4.9.dev f2547cfeea × Revolution c76f146
+2026-12-16 · 架构评审稿 · Godot 4.9.dev f2547cfeea × Revolution c76f146
 
 [AI 全流程开发与脚本语言决策](AI全流程开发与脚本语言决策.md) · [RevCLI 171 项源动作审计清单](RevCLI迁移清单.md)
 
 **[C# 是唯一脚本语言，微软 CoreCLR 是唯一托管运行时](CoreCLR与脚本裁剪.md)。引擎与原生桥使用 C++。** 从 P0 开始同步建设 RevCLI 和 RevMCP。每项新制作能力都应能通过面板和自动化操作同一份源资产。仅为批量提交、强类型结果、作用域释放或演出编排增加 SDK 便捷方法，单纯转发的 C# 包装不进入产品。
 
-[每日开发任务表与完成记录](每日开发任务表.md) · 已完成 7/118，下一项 A04。
+[每日开发任务表与完成记录](每日开发任务表.md) · 已完成 8/119，下一项 A04。
 
-**产品范围**。遵循[轻量化与 Revolution 工作流保障](轻量化与Revolution工作流保障.md)。Fantasy 与 Gal 整体移出 JiYeon，不引入其运行库、编辑器、模板、资源、CLI/MCP 动作或可选安装入口。技术美术与 ShowTime 均为正式交付能力。详见[Revolution 原生内核、技术美术与 ShowTime](原生内核与技术美术演出.md)。
+**产品范围**。遵循[轻量化与 Revolution 工作流保障](轻量化与Revolution工作流保障.md)。Fantasy 与 Gal 整体移出 RevGodot，不引入其运行库、编辑器、模板、资源、CLI/MCP 动作或可选安装入口。技术美术与 ShowTime 均为正式交付能力。详见[Revolution 原生内核、技术美术与 ShowTime](原生内核与技术美术演出.md)。
 
 **单机离线发行**。整版交付游戏、本地内容与微软 CoreCLR。取消运行时代码和资源热更新。保留编辑期脚本重编译、资源重导入与 Play 调试。
 
-![JiYeon 单机引擎目标架构](jiyeon-architecture.svg)
+![RevGodot 单机引擎目标架构](jiyeon-architecture.svg)
 
 [放大架构图](jiyeon-architecture.svg) · [单机架构与原生工作流](单机架构与原生工作流.md) · [26 个运行时模块与 7 组编辑器工具](框架本体原生化清单.md)
 
@@ -50,7 +50,7 @@
 
 ## 1. 目标与第一条验收路径
 
-从 Project Manager 创建 JiYeon 2D 项目，选中角色，添加两个 C# 行为，拖入相机引用，把角色保存成 Prefab，拖出 A、B 两个实例。只改 A 的速度，保存、关闭、重开。Play 后在 Game 中看到两者按不同速度运动，Console 能跳回组件。通过 RevMCP 查询速度和位移，停止后编辑数据保持原样。Revert A 后两者一致。最后用同一项目导出 Windows 开发版重复断言。
+从 Project Manager 创建 RevGodot 2D 项目，选中角色，添加两个 C# 行为，拖入相机引用，把角色保存成 Prefab，拖出 A、B 两个实例。只改 A 的速度，保存、关闭、重开。Play 后在 Game 中看到两者按不同速度运动，Console 能跳回组件。通过 RevMCP 查询速度和位移，停止后编辑数据保持原样。Revert A 后两者一致。最后用同一项目导出 Windows 开发版重复断言。
 
 这条路径同时检验编辑器、组件模型、序列化、C#、框架和工具链。建议第一版面向 Windows x64、微软 .NET 10 CoreCLR、2D 新项目，保留原生 Godot 项目入口。Android 仅在 CoreCLR 真机验证通过后支持。Unity 包、场景、程序集、Shader 和 AssetBundle 二进制兼容不在首版承诺内。若主要目标变成存量 Unity 项目无修改运行，需要单独评估转换器和 API 兼容层。
 
@@ -65,11 +65,11 @@
 |RevUISystem、RevInput、RevObjectPool|33/35、13/16、9/11|保留调用习惯，重做视图、事件和对象宿主|
 |RevResourceSystem、RevAutomation、RevShader|14/23、17/21、3/3|保留地址、命令、参数语义，替换加载、采集、渲染后端|
 
-RevInitialize.cs 引用 UnityEngine，RevUIPanel.cs 直接继承 MonoBehaviour。JiYeon 保留有价值的工作流，直接复用原生能力，取消重复框架层，执行层在引擎仓以 C++ 实现，C# SDK 只保留门面和业务扩展点。Unity 原工程独立维护。
+RevInitialize.cs 引用 UnityEngine，RevUIPanel.cs 直接继承 MonoBehaviour。RevGodot 保留有价值的工作流，直接复用原生能力，取消重复框架层，执行层在引擎仓以 C++ 实现，C# SDK 只保留门面和业务扩展点。Unity 原工程独立维护。
 
 ## 3. 产品交付与依赖方向
 
-    JiYeon 编辑器发行包
+    RevGodot 编辑器发行包
       ├─ Godot .NET 编辑器 + 同提交导出模板
       ├─ modules/jiyeon_editor       编辑器注册、布局、少量原生接口
       └─ Revolution 项目模板        SDK 版本锁 + 可选示例
@@ -134,7 +134,7 @@ Prefab 源为普通 .tscn，实例来自 PackedScene。资源 UID 定位源文�
 
 ## 6. 按 Godot 原生能力重新设计 Revolution
 
-|原能力参考|JiYeon 的实现选择|最小验收|
+|原能力参考|RevGodot 的实现选择|最小验收|
 |---|---|---|
 |初始化、日志与诊断|场景按需取得上下文。使用窗口通知、Console 和导出类型自检|不用 SDK 可独立运行，重复打开不重复注册|
 |状态、事件、作用域和存档|配置用 Resource，运行状态由实例持有，信号通知，存档写 user://。取消框架单例、服务定位器、全局驱动和通用 FSM|切场景后旧订阅归零，旧存档迁移失败可恢复|
@@ -175,4 +175,4 @@ Prefab 源为普通 .tscn，实例来自 PackedScene。资源 UID 定位源文�
 3. 在引擎仓打通原生服务注册和 C# SDK，先验证场景内批量计时、信号取消和 GM。Unity 工程保持原入口。
 4. 验证插件边界后再完善 modules/jiyeon_editor、内置布局和项目模板。首轮不修改 Node、Object、Variant、原生资源格式和渲染器。
 
-本文来自本地源码静态审阅与 Revolution 0.9.64 技能说明。已完成 B01 模块选择和 B02 Windows x64 原生编辑器编译，尚未验证托管工具与项目启动。所有排期和拟议接口均需 P0 验证。
+本文来自本地源码静态审阅与 Revolution 0.9.64 技能说明。已完成 B01–B04 的 Windows 构建与导出验证，以及 A01–A03 的体检、重连和只读状态查询。其余能力按[每日任务](每日开发任务表.md)逐项验收。

@@ -1,7 +1,7 @@
 {
   "name": "jiyeon-local",
   "interface": {
-    "displayName": "JiYeon Local"
+    "displayName": "RevGodot Local"
   },
   "plugins": [
     {

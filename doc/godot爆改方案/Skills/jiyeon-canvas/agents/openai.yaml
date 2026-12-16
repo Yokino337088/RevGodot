@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · 2D 渲染管线"
-  short_description: "定制 JiYeon 2D 管线，核查视口、图层、附件与后端回退"
-  default_prompt: "请使用 $jiyeon-canvas 检查 JiYeon 的 2D 渲染管线方案和验收条件。"
+  display_name: "RevGodot · 2D 渲染管线"
+  short_description: "定制 RevGodot 2D 管线，核查视口、图层、附件与后端回退"
+  default_prompt: "请使用 $jiyeon-canvas 检查 RevGodot 的 2D 渲染管线方案和验收条件。"

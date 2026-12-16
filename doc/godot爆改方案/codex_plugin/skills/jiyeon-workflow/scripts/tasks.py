@@ -1,4 +1,4 @@
-"""Read-only work order and dependency validation for JiYeon."""
+"""Read-only work order and dependency validation for RevGodot."""
 import argparse
 import json
 import re
@@ -26,7 +26,7 @@ def locate(root):
         for folder in (base / "doc/godot爆改方案", base):
             if (folder / TABLE).is_file():
                 return (folder / TABLE).resolve()
-    raise SystemExit("Specify --root <JiYeon repository>")
+    raise SystemExit("Specify --root <RevGodot repository>")
 
 
 def parse(source):

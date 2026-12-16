@@ -1,4 +1,4 @@
 interface:
-  display_name: "JiYeon · 编辑器与资源"
-  short_description: "JiYeon 原生工作台、2D 场景、组件卡片、Prefab、资源读写、导表与 C++ 编辑器操作。"
-  default_prompt: "请使用 $jiyeon-editor 处理 JiYeon 的编辑器与资源任务，先核对工程状态与验收条件。"
+  display_name: "RevGodot · 编辑器与资源"
+  short_description: "RevGodot 原生工作台、2D 场景、组件卡片、Prefab、资源读写、导表与 C++ 编辑器操作。"
+  default_prompt: "请使用 $jiyeon-editor 处理 RevGodot 的编辑器与资源任务，先核对工程状态与验收条件。"

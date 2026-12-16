@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1230" viewBox="0 0 1520 1230" role="img" aria-labelledby="title desc">
-<title id="title">JiYeon 2D 单机引擎架构</title><desc id="desc">编辑器与自动化共用编辑命令。项目文件通过导出进入游戏。C# 可直接调用 Godot，也可使用 Revolution C++ 服务。仅开发包包含调试桥。</desc>
+<title id="title">RevGodot 2D 单机引擎架构</title><desc id="desc">编辑器与自动化共用编辑命令。项目文件通过导出进入游戏。C# 可直接调用 Godot，也可使用 Revolution C++ 服务。仅开发包包含调试桥。</desc>
 <defs><marker id="a0" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#48647a"/></marker><marker id="a1" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#9e500e"/></marker><marker id="a2" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#006c63"/></marker></defs>
 <rect x="0" y="0" width="1520" height="1230" rx="0" fill="#f4f7fa" stroke="none" stroke-width="2"/>
 <rect x="0" y="0" width="1520" height="111" rx="0" fill="#102b42" stroke="none" stroke-width="2"/>
-<text x="52" y="69" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="40" font-weight="700" text-anchor="start" fill="#fff">JiYeon   /   2D 单机引擎架构</text>
+<text x="52" y="69" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="40" font-weight="700" text-anchor="start" fill="#fff">RevGodot   /   2D 单机引擎架构</text>
 <text x="1468" y="67" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="500" text-anchor="end" fill="#bbd7ea">设计稿    v0.5      /      Windows x64 首发</text>
 <text x="52" y="161" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#205cb1">01    制作与验证</text>
 <text x="1468" y="160" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#40586c">实线表示调用或数据流     ·     虚线仅供开发调试</text>
