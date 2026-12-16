@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import tempfile
 import time
@@ -113,6 +114,39 @@ def build(project, csproj, state, editor):
         return failure("PROJECT_BUILD_FAILED", (result.stdout + result.stderr)[-1800:])
 
 
+def editor_status(record):
+    """Request fresh evidence from the editor thread. Never infer readiness from a PID."""
+    port = record.get("port")
+    if not isinstance(port, int) or not 0 < port < 65536:
+        return failure("BRIDGE_UNAVAILABLE", "Restart this CLI session with an A03 editor.")
+    request_id = uuid.uuid4().hex
+    request = dict(session=record["session"], requestId=request_id, action="editor.status")
+    deadline = time.monotonic() + 5
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
+            conn.sendall(json.dumps(request).encode("ascii") + b"\n")
+            buf = bytearray()
+            while len(buf) < 8192 and time.monotonic() < deadline:
+                conn.settimeout(max(.01, deadline - time.monotonic()))
+                chunk = conn.recv(8192 - len(buf))
+                if not chunk:
+                    break
+                buf.extend(chunk)
+                if b"\n" in buf:
+                    break
+        reply = json.loads(buf)
+        if (not isinstance(reply, dict) or reply.get("success") is not True
+                or reply.get("requestId") != request_id or reply.get("session") != record["session"]
+                or reply.get("pid") != record["pid"] or reply.get("protocol") != 1
+                or reply.get("mainThread") is not True or reply.get("engine") != "godot"
+                or reply.get("bridgeReady") is not True or not isinstance(reply.get("frame"), int)
+                or not isinstance(reply.get("project"), str) or Path(reply["project"]) != Path(record["project"])):
+            return failure("BRIDGE_MISMATCH", "Editor reply did not match this project session.")
+        return dict(reply, project=record["project"], lastLaunchBuild=record.get("lastLaunchBuild"))
+    except (OSError, ValueError) as exc:
+        return failure("BRIDGE_UNAVAILABLE", str(exc))
+
+
 def connect(args, report):
     import msvcrt
     import psutil
@@ -151,39 +185,43 @@ def connect(args, report):
                         proc.wait(timeout=10)
                         path.unlink()
                         return dict(success=True, stopped=old["session"])
-                    return dict(old, success=True, reused=True)
+                    live = editor_status(old)
+                    if args.command == "editor.status" or not live["success"]:
+                        return live
+                    return dict(old, success=True, reused=True, bridgeReady=True, frame=live["frame"])
             except psutil.NoSuchProcess:
                 pass
             except psutil.Error as exc:
                 return failure("PROCESS_CHECK_FAILED", str(exc))
-        if args.command == "stop" or args.no_launch:
+        if args.command in {"stop", "editor.status"} or args.no_launch:
             return failure("SESSION_OFFLINE", str(project))
         failed = build(project, report["csproj"][0], state, editor)
-        if failed:
-            return failed
         session = uuid.uuid4().hex
         log = state / "editor.log"
         with log.open("wb") as stream:
             child = subprocess.Popen([editor, *arguments(project, session)], cwd=project,
                                      stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
-                                     creationflags=HIDDEN)
+                                     creationflags=HIDDEN, env=dict(os.environ, JIYEON_EDITOR_SESSION=session))
         saved = False
         try:
             created = psutil.Process(child.pid).create_time()
             deadline = time.monotonic() + args.timeout
             while child.poll() is None and time.monotonic() < deadline:
                 text = log.read_text(encoding="utf-8", errors="replace")
-                if "ERROR:" in text:
-                    break
                 plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
-                if re.search(r"\[\s*DONE\s*\]\s*loading_editor_layout", plain):
+                endpoint = re.search(r"JIYEON_EDITOR_PORT=(\d+)", plain)
+                if endpoint and re.search(r"\[\s*DONE\s*\]\s*loading_editor_layout", plain):
                     record = dict(engine="godot", project=str(project), editor=str(editor), pid=child.pid,
-                                  created=created, session=session, headless=True, bridgeReady=False, log=str(log))
+                                  created=created, session=session, headless=True, port=int(endpoint[1]), log=str(log),
+                                  lastLaunchBuild=failed or {"success": True})
+                    live = editor_status(record)
+                    if not live["success"]:
+                        return live
                     temp = path.with_suffix(".tmp")
                     temp.write_text(json.dumps(record), encoding="utf-8")
                     temp.replace(path)
                     saved = True
-                    return dict(record, success=True, reused=False, recovered=bool(old))
+                    return dict(record, success=True, reused=False, recovered=bool(old), bridgeReady=True, frame=live["frame"])
                 time.sleep(.2)
             return failure("EDITOR_NOT_READY", str(log))
         except psutil.NoSuchProcess:

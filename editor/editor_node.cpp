@@ -30,6 +30,8 @@
 
 #include "editor_node.h"
 
+#include "jiyeon_editor_bridge.h"
+
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
 #include "core/extension/gdextension_manager.h"
@@ -231,6 +233,7 @@ extern void godot_js_os_download_buffer(const uint8_t *p_buf, int p_buf_size, co
 #endif // WEB_ENABLED
 
 EditorNode *EditorNode::singleton = nullptr;
+static JiYeonEditorBridge *jiyeon_bridge = nullptr;
 
 static const String EDITOR_NODE_CONFIG_SECTION = "EditorNode";
 
@@ -948,6 +951,9 @@ void EditorNode::_notification(int p_what) {
 		} break;
 
 		case NOTIFICATION_PROCESS: {
+			if (jiyeon_bridge) {
+				jiyeon_bridge->poll();
+			}
 			if (editor_data.is_scene_changed(-1)) {
 				scene_tabs->update_scene_tabs();
 			}
@@ -9785,6 +9791,7 @@ EditorNode::EditorNode() {
 	_edit_current();
 	saving_resource = Ref<Resource>();
 
+	jiyeon_bridge = JiYeonEditorBridge::create();
 	set_process(true);
 
 	open_imported = memnew(ConfirmationDialog);
@@ -9950,6 +9957,10 @@ EditorNode::EditorNode() {
 }
 
 EditorNode::~EditorNode() {
+	if (jiyeon_bridge) {
+		memdelete(jiyeon_bridge);
+		jiyeon_bridge = nullptr;
+	}
 	EditorInspector::cleanup_plugins();
 	EditorTranslationParser::get_singleton()->clean_parsers();
 	ResourceImporterScene::clean_up_importer_plugins();

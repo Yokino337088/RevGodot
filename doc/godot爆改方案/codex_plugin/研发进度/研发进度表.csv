@@ -54,8 +54,10 @@ A01,已完成,RevCLI 识别 project.godot 与离线体检 · 混合仓库不误�
 A02,已完成,离线创建工程与启动、重连 · 从空目录生成 C# 项目并恢复会话,A01,,jiyeon-automation,2026-12-16,"'- 成果 · misc/jiyeon/revcli 增加 project.create、connect、connect --no-launch 和 stop，含本地编译、无窗口编辑器、按项目锁定及会话恢复。
 - 验收 · python -B misc/jiyeon/revcli/check_session.py 真实空目录 C# 场景集成测试通过，重复连接同 PID，异常退出后换代，旧 ID 停止被拒绝，清理后离线。手动核对 MainWindowHandle=0。test_doctor.py 四项通过。
 - 限制 · 仅 Windows x64、本地 .NET 10 和 psutil。恢复进程会话，不恢复未保存编辑。A03 原生桥尚未实现。未运行前台测试。"
-A03,可开始,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,,jiyeon-automation,,
-A04,待前置,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,A03,jiyeon-automation,,
+A03,已完成,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,,jiyeon-automation,2026-12-16,"'- 成果 · editor/jiyeon_editor_bridge.cpp 与 EditorNode 集成按需本机只读桥。RevCLI connect 和 editor.status 使用有界主线程队列，区分原生在线与启动编译结果。
+- 验收 · python misc/scripts/jiyeon_build_windows.py -j 8 构建成功。python -B misc/jiyeon/revcli/check_session.py 通过编译失败冷启动、主线程帧推进、慢客户端、错误会话、未知动作、恢复和清理。test_doctor.py 四项通过。测试进程窗口句柄为 0。
+- 限制 · Windows x64 无窗口验证。lastLaunchBuild 是启动时快照。短期凭证、去重及实时编译诊断分别属于 A04、A06。"
+A04,可开始,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,,jiyeon-automation,,
 A05,待前置,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,A04,jiyeon-automation,,
 A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02","A05,H02",jiyeon-automation,,
 A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,

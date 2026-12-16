@@ -125,6 +125,7 @@ def main():
     parser.add_argument("--editor", type=Path, default=EDITOR)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
+    commands.add_parser("editor.status")
     create = commands.add_parser("project.create")
     create.add_argument("--name", default="RoomDemo")
     connect = commands.add_parser("connect")
@@ -143,7 +144,7 @@ def main():
             import session
             if args.command == "project.create":
                 result = session.create(args)
-            elif args.command == "stop" or args.no_launch:
+            elif args.command in {"stop", "editor.status"} or args.no_launch:
                 issues = []
                 project = identify(args.project, args.engine, issues)
                 result = (session.connect(args, {"project": str(project)}) if project else
