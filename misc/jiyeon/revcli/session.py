@@ -1,0 +1,199 @@
+"""Offline scaffolding and project-scoped Windows headless editor sessions."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+import time
+import uuid
+from pathlib import Path
+from xml.sax.saxutils import quoteattr
+
+HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def failure(code, message):
+    return {"success": False, "issues": [code], "message": message}
+
+
+def create(args):
+    root = args.project.resolve()
+    if root.exists() and (not root.is_dir() or any(root.iterdir())):
+        return failure("TARGET_NOT_EMPTY", "Select a new or empty directory.")
+    editor = args.editor.resolve()
+    feed = editor.parent / "GodotSharp/Tools/nupkgs"
+    packages = list(feed.glob("Godot.NET.Sdk.*.nupkg"))
+    if len(packages) != 1:
+        return failure("LOCAL_SDK_UNRESOLVED", str(feed))
+    version = packages[0].stem.removeprefix("Godot.NET.Sdk.")
+    if not re.fullmatch(r"[\w.+-]+", version):
+        return failure("INVALID_SDK_VERSION", version)
+    name = args.name
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", name) or name.upper() in {
+        "CON", "AUX", "NUL", "PRN", "MAIN", *(f"{p}{n}" for p in ("COM", "LPT") for n in range(1, 10))
+    }:
+        return failure("INVALID_ASSEMBLY_NAME", "Use a short ASCII assembly identifier, e.g. RoomDemo.")
+    files = {
+        "project.godot": f'''config_version=5
+[application]
+config/name="{name}"
+config/features=PackedStringArray("4.9", "C#")
+run/main_scene="res://Main.tscn"
+[dotnet]
+project/assembly_name="{name}"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+''',
+        "Main.tscn": '''[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Main.cs" id="1"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1")
+''',
+        "Main.cs": '''using Godot;
+
+public partial class Main : Node2D
+{
+    public override void _Ready()
+    {
+        GD.Print("JiYeon 2D ready");
+    }
+}
+''',
+        f"{name}.csproj": f'''<Project Sdk="Godot.NET.Sdk/{version}">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+</Project>
+''',
+        "NuGet.Config": f'''<configuration>
+  <packageSources>
+    <clear />
+    <add key="JiYeon" value={quoteattr(str(feed))} />
+  </packageSources>
+</configuration>
+''',
+        ".gitignore": ".godot/\nbin/\nobj/\n",
+    }
+    root.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root.parent, prefix=".jiyeon-") as temp:
+        stage = Path(temp) / "project"
+        stage.mkdir()
+        for path, content in files.items():
+            (stage / path).write_text(content, encoding="utf-8")
+        env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+                   DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1", NUGET_PACKAGES=str(Path(temp) / "packages"))
+        for command in (["new", "sln", "--format", "sln", "-n", name],
+                        ["sln", name + ".sln", "add", name + ".csproj"],
+                        ["build", name + ".csproj", "--configfile", "NuGet.Config"]):
+            result = subprocess.run(["dotnet", *command], cwd=stage, env=env, capture_output=True,
+                                    creationflags=HIDDEN, timeout=120, text=True, errors="replace")
+            if result.returncode:
+                return failure("PROJECT_BUILD_FAILED", (result.stdout + result.stderr)[-1800:])
+        # Publish with exclusive writes. Keep unrelated files intact on a concurrent create.
+        root.mkdir(exist_ok=True)
+        if any(root.iterdir()):
+            return failure("TARGET_NOT_EMPTY", str(root))
+        for path in [name + ".sln", *files]:
+            with (root / path).open("xb") as out:
+                out.write((stage / path).read_bytes())
+    return dict(success=True, engine="godot", project=str(root), assembly=name, sdk=version, buildVerified=True)
+
+
+def build(project, csproj, state, editor):
+    env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1",
+               NUGET_PACKAGES=str(state / "packages"))
+    result = subprocess.run(["dotnet", "build", csproj, "--source", str(editor.parent / "GodotSharp/Tools/nupkgs")],
+                            cwd=project, env=env, capture_output=True, creationflags=HIDDEN,
+                            timeout=120, text=True, errors="replace")
+    if result.returncode:
+        return failure("PROJECT_BUILD_FAILED", (result.stdout + result.stderr)[-1800:])
+
+
+def connect(args, report):
+    import msvcrt
+    import psutil
+
+    project = Path(report["project"])
+    editor = args.editor.resolve()
+    if editor.name.endswith(".console.exe"):
+        return failure("USE_GUI_BINARY_HEADLESS", "Use the main .exe, not its console wrapper.")
+    key = hashlib.sha256(os.path.normcase(str(project)).encode()).hexdigest()
+    state = Path(os.environ["LOCALAPPDATA"]) / "JiYeon/RevCLI" / key
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return failure("SESSION_BUSY", "Retry after the pending project operation.")
+        path = state / "session.json"
+        old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        if old is not None:
+            if (not isinstance(old, dict) or type(old.get("pid")) is not int or old["pid"] <= 0
+                    or old.get("project") != str(project) or old.get("headless") is not True
+                    or not isinstance(old.get("created"), (float, int))
+                    or not re.fullmatch("[0-9a-f]{32}", str(old.get("session", "")))):
+                return failure("INVALID_SESSION", str(path))
+            try:
+                proc = psutil.Process(old["pid"])
+                if proc.create_time() == old["created"]:
+                    if (Path(proc.exe()) != editor or Path(proc.cwd()) != project
+                            or proc.cmdline()[1:] != arguments(project, old["session"])):
+                        return failure("SESSION_MISMATCH", "Refusing to attach to an unverified process.")
+                    if args.command == "stop":
+                        if args.session != old["session"]:
+                            return failure("STALE_SESSION", "Specify the current session ID.")
+                        proc.terminate()
+                        proc.wait(timeout=10)
+                        path.unlink()
+                        return dict(success=True, stopped=old["session"])
+                    return dict(old, success=True, reused=True)
+            except psutil.NoSuchProcess:
+                pass
+            except psutil.Error as exc:
+                return failure("PROCESS_CHECK_FAILED", str(exc))
+        if args.command == "stop" or args.no_launch:
+            return failure("SESSION_OFFLINE", str(project))
+        failed = build(project, report["csproj"][0], state, editor)
+        if failed:
+            return failed
+        session = uuid.uuid4().hex
+        log = state / "editor.log"
+        with log.open("wb") as stream:
+            child = subprocess.Popen([editor, *arguments(project, session)], cwd=project,
+                                     stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
+                                     creationflags=HIDDEN)
+        saved = False
+        try:
+            created = psutil.Process(child.pid).create_time()
+            deadline = time.monotonic() + args.timeout
+            while child.poll() is None and time.monotonic() < deadline:
+                text = log.read_text(encoding="utf-8", errors="replace")
+                if "ERROR:" in text:
+                    break
+                plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
+                if re.search(r"\[\s*DONE\s*\]\s*loading_editor_layout", plain):
+                    record = dict(engine="godot", project=str(project), editor=str(editor), pid=child.pid,
+                                  created=created, session=session, headless=True, bridgeReady=False, log=str(log))
+                    temp = path.with_suffix(".tmp")
+                    temp.write_text(json.dumps(record), encoding="utf-8")
+                    temp.replace(path)
+                    saved = True
+                    return dict(record, success=True, reused=False, recovered=bool(old))
+                time.sleep(.2)
+            return failure("EDITOR_NOT_READY", str(log))
+        except psutil.NoSuchProcess:
+            return failure("EDITOR_EXITED", str(log))
+        finally:
+            if not saved:
+                if child.poll() is None:
+                    child.terminate()
+                    child.wait(timeout=10)
+
+
+def arguments(project, session):
+    return ["--headless", "--editor", "--path", str(project), "--", "jiyeon-session=" + session]

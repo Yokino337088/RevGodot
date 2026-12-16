@@ -51,8 +51,10 @@ H05,待前置,检查第三方脚本注册与发行包依赖 · 额外脚本语�
 A01,已完成,RevCLI 识别 project.godot 与离线体检 · 混合仓库不误选 Unity，缺 SDK 有诊断,B03,,jiyeon-automation,2026-12-16,"'- 成果 · misc/jiyeon/revcli/rev.py 增加 JiYeon RevCLI 离线 doctor，提供工程识别、SDK 与绑定检查、混合工程保护和 JSON 诊断。
 - 验收 · python -B misc/jiyeon/revcli/test_doctor.py 四组通过。python misc/jiyeon/revcli/rev.py --project bin/b04/run-fahfs8h_/source doctor 返回 success=true、net10.0、10.0.402、Godot.NET.Sdk/4.9.0-dev。
 - 限制 · 独立入口，未改动其他仓库的 Unity CLI。只读静态检查标准项目配置，不执行 MSBuild 项目或启动编辑器。"
-A02,可开始,离线创建工程与启动、重连 · 从空目录生成 C# 项目并恢复会话,A01,,jiyeon-automation,,
-A03,待前置,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,A02,jiyeon-automation,,
+A02,已完成,离线创建工程与启动、重连 · 从空目录生成 C# 项目并恢复会话,A01,,jiyeon-automation,2026-12-16,"'- 成果 · misc/jiyeon/revcli 增加 project.create、connect、connect --no-launch 和 stop，含本地编译、无窗口编辑器、按项目锁定及会话恢复。
+- 验收 · python -B misc/jiyeon/revcli/check_session.py 真实空目录 C# 场景集成测试通过，重复连接同 PID，异常退出后换代，旧 ID 停止被拒绝，清理后离线。手动核对 MainWindowHandle=0。test_doctor.py 四项通过。
+- 限制 · 仅 Windows x64、本地 .NET 10 和 psutil。恢复进程会话，不恢复未保存编辑。A03 原生桥尚未实现。未运行前台测试。"
+A03,可开始,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,,jiyeon-automation,,
 A04,待前置,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,A03,jiyeon-automation,,
 A05,待前置,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,A04,jiyeon-automation,,
 A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02","A05,H02",jiyeon-automation,,

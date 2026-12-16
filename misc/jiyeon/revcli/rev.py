@@ -1,4 +1,4 @@
-"""JiYeon RevCLI offline doctor. No editor, Unity bridge or project code is started."""
+"""JiYeon RevCLI for Windows x64. Editor sessions are headless only."""
 import argparse
 import json
 import os
@@ -45,7 +45,7 @@ def sdk_info(project, issues):
     try:
         for option in ("--list-sdks", "--version"):
             result = subprocess.run([dotnet, option], cwd=project, env=env, capture_output=True, text=True,
-                                    errors="replace", timeout=10)
+                                    errors="replace", timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if result.returncode:
                 issues.append("CHECK_GLOBAL_JSON" if option == "--version" else "SDK_QUERY_FAILED")
                 return info
@@ -120,14 +120,40 @@ def doctor(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project", type=Path, default=Path.cwd())
+    parser.add_argument("--project", type=Path)
     parser.add_argument("--engine", choices=["auto", "godot"], default="auto")
     parser.add_argument("--editor", type=Path, default=EDITOR)
-    parser.add_argument("command", choices=["doctor"])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor")
+    create = commands.add_parser("project.create")
+    create.add_argument("--name", default="RoomDemo")
+    connect = commands.add_parser("connect")
+    connect.add_argument("--no-launch", action="store_true")
+    connect.add_argument("--timeout", type=int, default=90)
+    stop = commands.add_parser("stop")
+    stop.add_argument("--session", required=True)
     args = parser.parse_args()
+    if args.command == "project.create" and not args.project:
+        parser.error("project.create requires an explicit --project")
+    args.project = args.project or Path.cwd()
     try:
-        result = doctor(args)
-    except (OSError, UnicodeError, ET.ParseError) as exc:
+        if args.command == "doctor":
+            result = doctor(args)
+        else:
+            import session
+            if args.command == "project.create":
+                result = session.create(args)
+            elif args.command == "stop" or args.no_launch:
+                issues = []
+                project = identify(args.project, args.engine, issues)
+                result = (session.connect(args, {"project": str(project)}) if project else
+                          dict(success=False, issues=issues))
+            else:
+                report = doctor(args)
+                result = session.connect(args, report) if report["success"] else report
+    except ImportError as exc:
+        result = dict(success=False, issues=["DEPENDENCY_MISSING"], message=str(exc))
+    except (OSError, ValueError, KeyError, ET.ParseError, subprocess.TimeoutExpired) as exc:
         result = dict(success=False, issues=["INSPECTION_FAILED"], message=str(exc))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["success"] else 1
