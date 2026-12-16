@@ -57,8 +57,10 @@ A02,已完成,离线创建工程与启动、重连 · 从空目录生成 C# 项�
 A03,已完成,C++ 编辑器桥、主线程队列与按需会话 · 项目编译失败仍可查询 editor.status,A02,,jiyeon-automation,2026-12-16,"'- 成果 · editor/jiyeon_editor_bridge.cpp 与 EditorNode 集成按需本机只读桥。RevCLI connect 和 editor.status 使用有界主线程队列，区分原生在线与启动编译结果。
 - 验收 · python misc/scripts/jiyeon_build_windows.py -j 8 构建成功。python -B misc/jiyeon/revcli/check_session.py 通过编译失败冷启动、主线程帧推进、慢客户端、错误会话、未知动作、恢复和清理。test_doctor.py 四项通过。测试进程窗口句柄为 0。
 - 限制 · Windows x64 无窗口验证。lastLaunchBuild 是启动时快照。短期凭证、去重及实时编译诊断分别属于 A04、A06。"
-A04,可开始,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,,jiyeon-automation,,
-A05,待前置,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,A04,jiyeon-automation,,
+A04,已完成,会话、短期凭证、请求去重与超时 · 旧会话和重复写不会产生第二次修改,A03,,jiyeon-automation,2026-12-16,"'- 成果 · 协议 2 本机桥与 RevCLI 增加 5 秒签名请求、响应绑定、会话标记基线与写入回执查询。
+- 验收 · Windows x64 编辑器构建成功。check_session.py 无窗口集成验收通过，丢失回执后同编号重试只记一次，拒绝过期请求、错误密钥、旧会话和冲突基线。revReceiptTests.py 两项、test_doctor.py 四项通过，测试进程已清理。
+- 限制 · 仅验证会话内标记，4096 条成功写入上限，不提供资产写入或跨重启事务。密钥依赖本机用户目录隔离。"
+A05,可开始,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,,jiyeon-automation,,
 A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02","A05,H02",jiyeon-automation,,
 A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,
 A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,

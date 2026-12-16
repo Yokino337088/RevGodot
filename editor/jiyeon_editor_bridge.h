@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include "core/crypto/crypto.h"
 #include "core/io/tcp_server.h"
 
 class JiYeonEditorBridge {
@@ -46,7 +47,12 @@ class JiYeonEditorBridge {
 	List<Client> clients;
 	uint64_t next_poll = 0;
 
-	String dispatch(const String &p_line) const;
+	Ref<Crypto> crypto;
+	PackedByteArray sessionKey;
+	HashMap<String, int> receipts;
+
+	String Dispatch(const String &line);
+	String Sign(const String &tag, const String &body) const;
 	bool step(Client &p_client, int &r_budget);
 
 public:

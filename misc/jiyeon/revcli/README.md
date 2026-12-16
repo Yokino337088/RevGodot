@@ -1,4 +1,4 @@
-# RevGodot RevCLI · A01–A03
+# RevGodot RevCLI · A01–A04
 
 从引擎仓库根目录执行，替换项目路径。Python 3.11 即可。
 
@@ -44,6 +44,29 @@ python $cli --project $project editor.status
 ~~~
 
 - success 和 bridgeReady 表示原生主线程已处理本次请求。lastLaunchBuild.success 表示本轮启动前 dotnet build 是否成功。即使项目脚本编译失败，connect 也会继续启动原生编辑器。必须检查这两个结果，不能用进程在线推断项目可玩。lastLaunchBuild 是启动阶段的记录，后续更改源码不会自动刷新，实时编译诊断留给 A06。
-- 原生端仅在 headless 编辑器且环境与命令行会话匹配时监听 127.0.0.1 动态端口。每连接接受一行 JSON，最多 1024 字节，最多 8 个待处理连接，每帧至多处理 4 个请求，超时 3 秒。无客户端时每 50 毫秒检查一次。只开放 editor.status，未知动作拒绝，不开放写操作。关闭编辑器释放监听。
-- CLI 核对进程、项目目录、协议、会话、请求 ID 与主线程标记。会话 ID 用于本机隔离，不能用作生产授权。A04 另行实现短期凭证及请求去重。无响应时查询失败，不启动另一个进程替代仍在运行的实例。
+- 原生端仅在 headless 编辑器且环境与命令行会话匹配时监听 127.0.0.1 动态端口。每连接接受一行 JSON，最多 1024 字节，最多 8 个待处理连接，每帧至多处理 4 个请求，超时 3 秒。无客户端时每 50 毫秒检查一次。允许状态查询与 A04 的会话标记，拒绝其他动作。关闭编辑器释放监听。
+- CLI 核对进程、项目目录、协议、会话、请求 ID 与主线程标记。会话 ID 用于本机隔离，不能用作生产授权。A04 起使用协议 2。无响应时查询失败，不启动另一个进程替代仍在运行的实例。
 - check_session.py 在隔离目录故意产生编译错误，验证未完成请求不会阻塞状态查询、无效会话和未知操作被拒绝。随后修复并验证重连、过期 ID 与 finally 清理。
+
+## A04 · 会话凭证与写入回执
+
+协议 2 需要同版本 CLI 和编辑器。旧会话请先核对归属，按原 ID 停止后重连。不要转发本机端口。只使用可信工程，构建和工具脚本本来就能以当前用户的身份运行。
+
+- 每次启动随机生成 256 位密钥，传给子进程后由原生桥移除对应环境变量。重连需要的密钥保存在当前用户 LOCALAPPDATA 下的 JiYeon/RevCLI 项目会话文件中。文件是敏感信息，禁止提交或作为日志上传。正常 stop 删除，异常退出后新会话换密钥。此方案不隔离同一用户下的恶意进程。
+- 请求带会话、动作、编号、随机数、到期毫秒和写入基线。使用 HMAC-SHA256 验证原始请求体。响应签名绑定该次请求签名。未通过校验的请求直接断开。有效期最长 5 秒，过期在主线程执行前拒绝。客户端等待上限约 5 秒，超时并不撤销已执行的写入。
+- rev.session.mark 是唯一写操作，只给当前会话的内存计数加一。revision 为当前值，appliedRevision 为首次执行该编号时的结果。每会话最多 4096 个成功编号，满后拒绝新写，不淘汰旧回执。读请求始终查实时状态。尚未支持项目资产写入或跨进程持久事务。
+
+下面的命令沿用上文连接变量，保持同一会话。先记下请求编号和基线，执行一次，再查结果。
+
+~~~powershell
+$status = python $cli --project $project editor.status | ConvertFrom-Json
+if (-not $status.success) { throw "编辑器尚未就绪" }
+$id = [guid]::NewGuid().ToString("N")
+$ticket = @("--session", $status.session, "--request-id", $id)
+python $cli --project $project rev.session.mark @ticket --baseline $status.revision
+python $cli --project $project rev.request.status @ticket
+~~~
+
+遇到 OUTCOME_UNKNOWN 或任何无法确认的响应，先查原编号。found 为真时直接使用原回执。只有仍处于原会话且确需继续时，才用相同编号和原基线重试。成功重试返回 replayed=true。相同编号改变基线返回 REQUEST_CONFLICT，新编号的旧基线返回 STALE_BASELINE。会话已换代时停止重放并重新核对当前状态。
+
+离线检查运行 python -B misc/jiyeon/revcli/revReceiptTests.py。无窗口集成检查沿用 check_session.py，额外覆盖过期、错误密钥、丢失回执、换代和去重。

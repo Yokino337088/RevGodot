@@ -1,5 +1,7 @@
 """Offline scaffolding and project-scoped Windows headless editor sessions."""
 import hashlib
+import hmac
+import secrets
 import json
 import os
 import re
@@ -114,17 +116,33 @@ def build(project, csproj, state, editor):
         return failure("PROJECT_BUILD_FAILED", (result.stdout + result.stderr)[-1800:])
 
 
-def editor_status(record):
+def revPacket(key, request):
+    body = json.dumps(request, separators=(",", ":")).encode("ascii")
+    tag = hmac.digest(key, b"request:" + body, "sha256").hex().encode()
+    return tag + b" " + body + b"\n"
+
+
+def editor_status(record, action="editor.status", request_id=None, baseline=None):
     """Request fresh evidence from the editor thread. Never infer readiness from a PID."""
     port = record.get("port")
     if not isinstance(port, int) or not 0 < port < 65536:
-        return failure("BRIDGE_UNAVAILABLE", "Restart this CLI session with an A03 editor.")
-    request_id = uuid.uuid4().hex
-    request = dict(session=record["session"], requestId=request_id, action="editor.status")
+        return failure("BRIDGE_UNAVAILABLE", "Restart this CLI session with an A04 editor.")
+    if not re.fullmatch("[0-9a-f]{64}", record.get("key", "")):
+        return failure("BRIDGE_UPGRADE_REQUIRED", "Stop the old session and reconnect with A04.")
+    key = bytes.fromhex(record["key"])
+    if request_id is None:
+        request_id = uuid.uuid4().hex
+    if not re.fullmatch("[0-9a-f]{32}", request_id):
+        return failure("INVALID_REQUEST_ID", "Expected 32 lowercase hex characters.")
+    request = dict(session=record["session"], requestId=request_id, action=action,
+                   nonce=secrets.token_hex(16), expires=str(int(time.time() * 1000) + 5000))
+    if baseline is not None:
+        request["baseline"] = str(baseline)
     deadline = time.monotonic() + 5
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
-            conn.sendall(json.dumps(request).encode("ascii") + b"\n")
+            packet = revPacket(key, request)
+            conn.sendall(packet)
             buf = bytearray()
             while len(buf) < 8192 and time.monotonic() < deadline:
                 conn.settimeout(max(.01, deadline - time.monotonic()))
@@ -134,16 +152,26 @@ def editor_status(record):
                 buf.extend(chunk)
                 if b"\n" in buf:
                     break
-        reply = json.loads(buf)
-        if (not isinstance(reply, dict) or reply.get("success") is not True
+        tag, _, body = bytes(buf).removesuffix(b"\n").partition(b" ")
+        if not hmac.compare_digest(tag, hmac.digest(key, b"reply:" + packet[:64] + body, "sha256").hex().encode()):
+            if not buf or action == "rev.session.mark":
+                raise ValueError("Missing or invalid signed reply")
+            return failure("BRIDGE_MISMATCH", "Invalid response signature.")
+        reply = json.loads(body)
+        if (not isinstance(reply, dict) or type(reply.get("success")) is not bool
                 or reply.get("requestId") != request_id or reply.get("session") != record["session"]
-                or reply.get("pid") != record["pid"] or reply.get("protocol") != 1
+                or reply.get("pid") != record["pid"] or reply.get("protocol") != 2
                 or reply.get("mainThread") is not True or reply.get("engine") != "godot"
                 or reply.get("bridgeReady") is not True or not isinstance(reply.get("frame"), int)
                 or not isinstance(reply.get("project"), str) or Path(reply["project"]) != Path(record["project"])):
             return failure("BRIDGE_MISMATCH", "Editor reply did not match this project session.")
+        if not reply["success"]:
+            reply["issues"] = [reply["error"]]
         return dict(reply, project=record["project"], lastLaunchBuild=record.get("lastLaunchBuild"))
     except (OSError, ValueError) as exc:
+        if action == "rev.session.mark":
+            return dict(failure("OUTCOME_UNKNOWN", "Query rev.request.status before any retry."),
+                        requestId=request_id, session=record["session"])
         return failure("BRIDGE_UNAVAILABLE", str(exc))
 
 
@@ -185,23 +213,29 @@ def connect(args, report):
                         proc.wait(timeout=10)
                         path.unlink()
                         return dict(success=True, stopped=old["session"])
+                    if args.command in {"rev.session.mark", "rev.request.status"}:
+                        if args.session != old["session"]:
+                            return failure("STALE_SESSION", "Do not replay a write across sessions.")
+                        return editor_status(old, args.command, args.request_id, getattr(args, "baseline", None))
                     live = editor_status(old)
                     if args.command == "editor.status" or not live["success"]:
                         return live
+                    old.pop("key", None)
                     return dict(old, success=True, reused=True, bridgeReady=True, frame=live["frame"])
             except psutil.NoSuchProcess:
                 pass
             except psutil.Error as exc:
                 return failure("PROCESS_CHECK_FAILED", str(exc))
-        if args.command in {"stop", "editor.status"} or args.no_launch:
+        if args.command != "connect" or args.no_launch:
             return failure("SESSION_OFFLINE", str(project))
         failed = build(project, report["csproj"][0], state, editor)
         session = uuid.uuid4().hex
+        secret = secrets.token_hex(32)
         log = state / "editor.log"
         with log.open("wb") as stream:
             child = subprocess.Popen([editor, *arguments(project, session)], cwd=project,
                                      stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
-                                     creationflags=HIDDEN, env=dict(os.environ, JIYEON_EDITOR_SESSION=session))
+                                     creationflags=HIDDEN, env=dict(os.environ, JIYEON_EDITOR_SESSION=session, REV_EDITOR_KEY=secret))
         saved = False
         try:
             created = psutil.Process(child.pid).create_time()
@@ -211,7 +245,7 @@ def connect(args, report):
                 plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
                 endpoint = re.search(r"JIYEON_EDITOR_PORT=(\d+)", plain)
                 if endpoint and re.search(r"\[\s*DONE\s*\]\s*loading_editor_layout", plain):
-                    record = dict(engine="godot", project=str(project), editor=str(editor), pid=child.pid,
+                    record = dict(key=secret, engine="godot", project=str(project), editor=str(editor), pid=child.pid,
                                   created=created, session=session, headless=True, port=int(endpoint[1]), log=str(log),
                                   lastLaunchBuild=failed or {"success": True})
                     live = editor_status(record)
@@ -220,6 +254,7 @@ def connect(args, report):
                     temp = path.with_suffix(".tmp")
                     temp.write_text(json.dumps(record), encoding="utf-8")
                     temp.replace(path)
+                    record.pop("key")
                     saved = True
                     return dict(record, success=True, reused=False, recovered=bool(old), bridgeReady=True, frame=live["frame"])
                 time.sleep(.2)

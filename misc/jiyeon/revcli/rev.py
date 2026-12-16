@@ -126,6 +126,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
     commands.add_parser("editor.status")
+    for action in ("rev.session.mark", "rev.request.status"):
+        command = commands.add_parser(action)
+        command.add_argument("--session", required=True)
+        command.add_argument("--request-id", required=True)
+        if action == "rev.session.mark":
+            command.add_argument("--baseline", required=True, type=int)
     create = commands.add_parser("project.create")
     create.add_argument("--name", default="RoomDemo")
     connect = commands.add_parser("connect")
@@ -144,7 +150,7 @@ def main():
             import session
             if args.command == "project.create":
                 result = session.create(args)
-            elif args.command in {"stop", "editor.status"} or args.no_launch:
+            elif args.command != "connect" or args.no_launch:
                 issues = []
                 project = identify(args.project, args.engine, issues)
                 result = (session.connect(args, {"project": str(project)}) if project else

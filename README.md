@@ -174,16 +174,16 @@ sequenceDiagram
     Note over R: 核对身份，再附上启动编译结果
 ```
 
-🧭 **沿着代码走一遍。** [RevCLI 发出查询](misc/jiyeon/revcli/session.py#L117-L145)，[编辑器在主线程处理它](editor/editor_node.cpp#L950-L957)。下面四行摘自 [C++ 状态桥第 86–89 行](editor/jiyeon_editor_bridge.cpp#L86-L89)，中文注释解释每个字段的用途。
+🧭 **沿着代码走一遍。** [RevCLI 发出查询](misc/jiyeon/revcli/session.py#L119-L174)，[编辑器在主线程处理它](editor/editor_node.cpp#L950-L957)。下面四行摘自 [C++ 状态桥第 111–114 行](editor/jiyeon_editor_bridge.cpp#L111-L114)，中文注释解释每个字段的用途。
 
 ```cpp
 reply["project"] = ProjectSettings::get_singleton()->globalize_path("res://"); // 把工程根目录还原为本机路径，供客户端核对。
 reply["frame"] = Engine::get_singleton()->get_process_frames(); // 读当前处理帧编号，便于与同一会话的上次响应比较。
 reply["mainThread"] = Thread::is_main_thread(); // 检查这段代码是否在编辑器主线程执行。
-reply["protocol"] = 1; // 标出回执格式版本，避免新旧两端把字段读错。
+reply["protocol"] = 2; // 标出回执格式版本，避免新旧两端把字段读错。
 ```
 
-🔐 当前原生桥只在指定的无窗口会话监听本机地址，**仅支持只读的 `editor.status`**。会话编号用于区分进程，不能当作完整的安全认证。不要把监听端口转发到公网。短期凭证、写入去重和实时诊断仍需后续开发。
+🔐 当前原生桥只在指定的无窗口会话监听本机地址，**A04 为每次请求签发有效期 5 秒的凭证**。除状态查询外，还能给当前会话打标记、按请求编号查回执。重复发送同一个标记不会多记一次。它不会修改游戏资产。仅连接可信项目，不要转发端口或分享本机会话文件。[协议与重试步骤](misc/jiyeon/revcli/README.md)中说明了丢失回执时如何处理。实时编译诊断仍在计划中。
 
 <a id="help"></a>
 
@@ -197,7 +197,7 @@ reply["protocol"] = 1; // 标出回执格式版本，避免新旧两端把字段
 | `CHECK_GLOBAL_JSON` 或 `EXPECTED_NET10` | 在游戏目录运行 `dotnet --version`，核对上层 `global.json` 和项目的 `TargetFramework` |
 | 编辑器有了，C# 工具却找不到 | 检查 `bin/GodotSharp`，回看 [B03 构建脚本](misc/scripts/jiyeon_build_managed.py)的日志，确认绑定与编辑器来自相同源码 |
 | `SESSION_OFFLINE` | 没有可复用的后台会话。确认项目可信后再用 `connect`，不要反复开进程 |
-| `BRIDGE_UNAVAILABLE` | 检查编辑器是否包含 A03、会话日志是否有端口记录。升级前先确认旧会话归属 |
+| `BRIDGE_UNAVAILABLE` | 检查编辑器是否包含 A04、会话日志是否有端口记录。升级前先确认旧会话归属 |
 | 导出生成 EXE，启动却没执行脚本 | 检查同名 `.sln`、项目程序集、资源包和导出日志，别只数文件夹里多了几个图标 |
 
 📝 如果仍然无法定位，欢迎在 [RevGodot Issues](https://github.com/Yokino337088/RevGodot/issues) 附上操作系统、`git rev-parse --short HEAD` 的输出、触发步骤、第一条错误以及预期结果。**分享日志前遮住本机用户名、私人路径、会话编号和凭证。**
