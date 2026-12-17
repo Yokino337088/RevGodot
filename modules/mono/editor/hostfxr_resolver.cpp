@@ -342,6 +342,7 @@ bool godotsharp::hostfxr_resolver::try_get_path(String &r_dotnet_root, String &r
 
 namespace {
 String revRoot;
+String revIdentity;
 
 bool RevInspectLibrary(HMODULE module, const String &relative, Dictionary &record) {
 	if (!module) {
@@ -401,6 +402,10 @@ bool RevInspectLibrary(HMODULE module, const String &relative, Dictionary &recor
 }
 } // namespace
 
+String godotsharp::hostfxr_resolver::RevIdentity() {
+	return revIdentity;
+}
+
 String godotsharp::hostfxr_resolver::RevHost() {
 	return revRoot.is_empty() ? String() : revRoot.path_join(RevHostPath);
 }
@@ -422,12 +427,14 @@ bool godotsharp::hostfxr_resolver::RevVerifyLoaded(void *hostHandle) {
 	identity["hostfxr"] = host;
 	identity["coreclr"] = core;
 	identity["verified"] = true;
-	print_line("REV_DOTNET_IDENTITY=" + JSON::stringify(identity));
+	revIdentity = JSON::stringify(identity);
+	print_line("REV_DOTNET_IDENTITY=" + revIdentity);
 	return true;
 }
 
 // Reject invalid toolchains before ScriptServer starts the managed language.
 bool godotsharp::hostfxr_resolver::RevValidate() {
+	revIdentity = String();
 	revRoot = String();
 	String root;
 	String host;

@@ -67,8 +67,10 @@ A04,已完成,会话、短期凭证、请求去重与超时 · 旧会话和重�
 A05,已完成,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,,jiyeon-automation,2026-12-16,"'- 成果 · editor/RevHub.cpp 原生注册、校验与执行统一接管在线动作。RevCLI 与 RevMCP 通过签名桥共享 rev_discover、rev_call 和 A04 会话回执。新增标准输入输出入口、接入说明与 MCP 客户端测试。
 - 验收 · Windows x64 编辑器后台构建通过。MCP Python SDK 1.30.0 运行 revMcpTests.py，通过真实发现、调用、过滤、参数和旧会话拒绝、跨入口重复写入及清理。双方均发现 3 项，能力版本 f8a5bc6aa700f9a91310a80d197d7f4ea5620f995ac524bc8479d7f730ed8fac。check_session.py、test_doctor.py 和 revReceiptTests.py 通过。
 - 限制 · 当前仅 editor 会话，MCP 标准输入输出和离线工程操作保留在 Python。没有自动绑定用户工程，未实现 rev_run、运行时 GM 或资产编辑。"
-A06,可开始,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",,jiyeon-automation,,
-A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,
+A06,已完成,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",,jiyeon-automation,2026-12-17,"'- 成果 · C++ RevDiagnostics 提供 editor.compilation、editor.console、rev.runtime.identity 与 editor.recompile，共用已签名的 RevHub、会话基线和写入回执。补充无窗口退出时的文档缓存回调检查。
+- 验收 · Windows x64 无窗口重建。check_session.py 验证冷启动编译错误和控制台。revMcpTests.py 在中文目录复现 Main.cs 第 1 行第 8 列 CS1029，修复后重编 succeeded，同一会话重新发现 7 项且 CLI 和 MCP 版本相同。B03、H02 探针和 7 项离线测试通过。
+- 限制 · 只保留最近构建和有界日志。编译成功不等于重载或游戏行为生效。曾复现退出时 EditorNode 空指针，守护延迟文档回调后回归通过，未证明覆盖所有退出竞态。"
+A07,可开始,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,,jiyeon-automation,,
 A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,
 A09,待前置,日志、截图、帧号与报告 · 一次失败可关联输入、状态和画面,A08,A08,jiyeon-automation,,
 R01,可开始,原生场景夹具和语义快照 · 启停插件无 Git 差异,"B03,A05",,jiyeon-editor,,

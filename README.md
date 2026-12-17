@@ -150,6 +150,10 @@ try {
 
 🧹 **只关闭这次新开的会话。** 如果连接复用了原有进程，上面的清理步骤会保留它。只想检查已有会话时用 `connect --no-launch`。恢复连接能找回可用的编辑器进程，未保存的编辑内容不会随之复活。更多参数见 [RevCLI 说明](misc/jiyeon/revcli/README.md)。
 
+### 🩺 我刚改了代码，怎么知道修好了？
+
+连接保持期间，运行 `python $cli --project $project rev_call editor.compilation`。如果上次编译失败，先看 `diagnostics` 里的文件名、行列号和错误码。改好文件后按[后台编译说明](misc/jiyeon/revcli/README.md#compile)提交 `editor.recompile`，等**同一个 jobId 的 state 变为 succeeded** 再重新发现能力。收到任务编号仅代表已受理，编译成功也不能证明新行为已经运行。
+
 ### 🧪 编译失败了，为什么还能收到成功？
 
 **“没有调查，没有发言权”**。我们在 [A03 的集成检查](misc/jiyeon/revcli/check_session.py#L39-L79)里给临时工程故意写入编译错误，再向编辑器发查询。这个测试要证明两件事能同时成立。**脚本确实编坏了，编辑器仍然能回答新的请求。**
@@ -186,11 +190,11 @@ reply["mainThread"] = Thread::is_main_thread(); // 检查这段代码是否在�
 reply["protocol"] = 2; // 标出回执格式版本，避免新旧两端把字段读错。
 ```
 
-🔐 当前原生桥只在指定的无窗口会话监听本机地址，**A04 为每次请求签发有效期 5 秒的凭证**。除状态查询外，还能给当前会话打标记、按请求编号查回执。重复发送同一个标记不会多记一次。它不会修改游戏资产。仅连接可信项目，不要转发端口或分享本机会话文件。[协议与重试步骤](misc/jiyeon/revcli/README.md)中说明了丢失回执时如何处理。实时编译诊断仍在计划中。
+🔐 当前原生桥只在指定的无窗口会话监听本机地址，**A04 为每次请求签发有效期 5 秒的凭证**。除状态查询外，还能给当前会话打标记、按请求编号查回执。重复发送同一个标记不会多记一次。它不会修改游戏资产。仅连接可信项目，不要转发端口或分享本机会话文件。[协议与重试步骤](misc/jiyeon/revcli/README.md)中说明了丢失回执时如何处理。最新编译结果请查 `editor.compilation`。
 
 ### 🤖 AI 怎样知道这个编辑器会做什么？
 
-**A05 已接入 RevMCP。** MCP 是让 AI 客户端发现并调用工具的协议。让客户端先用 `rev_discover` 询问当前会话，再用 `rev_call` 调用列出的动作。[RevHub](editor/RevHub.cpp) 在 C++ 编辑器里登记和执行能力，命令行与 AI 共享一份回执。眼下能查状态、打会话标记、查写入回执。看到三个动作是正常的，规划目录里的 171 项还没有全部接通。
+**A05 已接入 RevMCP。** MCP 是让 AI 客户端发现并调用工具的协议。让客户端先用 `rev_discover` 询问当前会话，再用 `rev_call` 调用列出的动作。[RevHub](editor/RevHub.cpp) 在 C++ 编辑器里登记和执行能力，命令行与 AI 共享一份回执。A06 已开放 **7 个动作**，包括后台编译、诊断、控制台与运行库身份查询。规划目录里的 171 项仍需逐项评估。
 
 🔎 连接着编辑器时运行 `python $cli --project $project rev_discover`，再对比 MCP 返回的 `session` 和 `capabilityVersion`。前者确认是否同一次启动，后者确认动作和参数定义是否相同。如何接入自己的可信工程见 [RevMCP 启动与验收](misc/jiyeon/revcli/README.md#revmcp)。
 

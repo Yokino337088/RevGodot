@@ -1,4 +1,4 @@
-"""Explicit Windows headless integration test for A02–A04."""
+"""Explicit Windows headless integration test for A02–A06."""
 import json
 import os
 from pathlib import Path
@@ -48,6 +48,14 @@ class SessionTest(unittest.TestCase):
                 self.assertFalse(error["success"])
                 self.assertIn("A03_INTENTIONAL_FAILURE", error["message"])
                 self.assertTrue(current["bridgeReady"])
+                initial = call("rev_call", "editor.compilation")
+                self.assertEqual(initial["state"], "failed")
+                self.assertTrue(any(e["file"].endswith("Main.cs") and "A03_INTENTIONAL_FAILURE" in e["message"]
+                                    for e in initial["diagnostics"]), initial)
+                self.assertEqual(call("rev_call", "rev.runtime.identity")["identity"]["pid"], current["pid"])
+                console = call("rev_call", "editor.console")
+                self.assertIn("A03_INTENTIONAL_FAILURE", console["buildTail"])
+                self.assertIn("loading_editor_layout", console["editorTail"])
                 address = ("127.0.0.1", current["port"])
                 with socket.create_connection(address, timeout=5) as slow:
                     slow.sendall(b"{")

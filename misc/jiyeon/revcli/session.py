@@ -112,12 +112,11 @@ public partial class Main : Node2D
     return dict(success=True, engine="godot", project=str(root), assembly=name, sdk=version, buildVerified=True)
 
 
-def build(project, csproj, state, editor):
-    env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1",
-               NUGET_PACKAGES=str(state / "packages"))
+def build(project, csproj, state, editor, env):
     result = subprocess.run(["dotnet", "build", csproj, "--source", str(editor.parent / "GodotSharp/Tools/nupkgs")],
                             cwd=project, env=env, capture_output=True, creationflags=HIDDEN,
-                            timeout=120, text=True, errors="replace")
+                            timeout=120, text=True, encoding="utf-8", errors="replace")
+    (state / "build.log").write_text(result.stdout + result.stderr, encoding="utf-8")
     if result.returncode:
         return failure("PROJECT_BUILD_FAILED", (result.stdout + result.stderr)[-1800:])
 
@@ -155,9 +154,9 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
         with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
             conn.sendall(packet)
             buf = bytearray()
-            while len(buf) < 8192 and time.monotonic() < deadline:
+            while len(buf) < 32768 and time.monotonic() < deadline:
                 conn.settimeout(max(.01, deadline - time.monotonic()))
-                chunk = conn.recv(8192 - len(buf))
+                chunk = conn.recv(32768 - len(buf))
                 if not chunk:
                     break
                 buf.extend(chunk)
@@ -165,7 +164,7 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
                     break
         tag, _, body = bytes(buf).removesuffix(b"\n").partition(b" ")
         if not hmac.compare_digest(tag, hmac.digest(key, b"reply:" + packet[:64] + body, "sha256").hex().encode()):
-            if not buf or operation == "rev.session.mark":
+            if not buf or operation in {"rev.session.mark", "editor.recompile"}:
                 raise ValueError("Missing or invalid signed reply")
             return failure("BRIDGE_MISMATCH", "Invalid response signature.")
         reply = json.loads(body)
@@ -180,7 +179,7 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
             reply["issues"] = [reply["error"]]
         return dict(reply, project=record["project"], lastLaunchBuild=record.get("lastLaunchBuild"))
     except (OSError, ValueError) as exc:
-        if operation == "rev.session.mark":
+        if operation in {"rev.session.mark", "editor.recompile"}:
             return dict(failure("OUTCOME_UNKNOWN", "Query rev.request.status before any retry."),
                         requestId=request.get("arguments", {}).get("requestId", request_id), session=record["session"])
         return failure("BRIDGE_UNAVAILABLE", str(exc))
@@ -220,6 +219,11 @@ def connect(args, report):
                     if args.command == "stop":
                         if args.session != old["session"]:
                             return failure("STALE_SESSION", "Specify the current session ID.")
+                        build_state = editor_status(old, "rev_call", params={
+                            "target": "editor", "action": "editor.compilation"
+                        })
+                        if build_state.get("state") == "running":
+                            return failure("BUILD_BUSY", "Wait for compilation to finish before stopping.")
                         proc.terminate()
                         proc.wait(timeout=10)
                         path.unlink()
@@ -241,14 +245,22 @@ def connect(args, report):
                 return failure("PROCESS_CHECK_FAILED", str(exc))
         if args.command != "connect" or args.no_launch:
             return failure("SESSION_OFFLINE", str(project))
-        failed = build(project, report["csproj"][0], state, editor)
+        csproj = report["csproj"][0]
+        env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1",
+                   NUGET_PACKAGES=str(state / "packages"), DOTNET_CLI_UI_LANGUAGE="en-US",
+                   DOTNET_CLI_FORCE_UTF8_ENCODING="1", VSLANG="1033")
+        failed = build(project, csproj, state, editor, env)
         session = uuid.uuid4().hex
         secret = secrets.token_hex(32)
         log = state / "editor.log"
         with log.open("wb") as stream:
             child = subprocess.Popen([editor, *arguments(project, session)], cwd=project,
                                      stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT,
-                                     creationflags=HIDDEN, env=dict(os.environ, JIYEON_EDITOR_SESSION=session, REV_EDITOR_KEY=secret))
+                                     creationflags=HIDDEN, env=dict(
+                                         env, JIYEON_EDITOR_SESSION=session, REV_EDITOR_KEY=secret,
+                                         REV_DOTNET_PATH=report["dotnet"]["path"], REV_BUILD_OK="0" if failed else "1",
+                                         REV_PROJECT_FILE=csproj, REV_EDITOR_LOG=str(log),
+                                         REV_BUILD_LOG=str(state / "build.log")))
         saved = False
         try:
             created = psutil.Process(child.pid).create_time()

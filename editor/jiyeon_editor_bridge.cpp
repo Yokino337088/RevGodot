@@ -131,6 +131,7 @@ void JiYeonEditorBridge::poll() {
 		return;
 	}
 	next_poll = now + 50;
+	hub.Poll();
 	while (clients.size() < 8 && listener->is_connection_available()) {
 		Ref<StreamPeerTCP> peer = listener->take_connection();
 		if (peer.is_null()) {

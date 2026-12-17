@@ -22,6 +22,17 @@ class RevReceiptTests(unittest.TestCase):
         conn.sendall.assert_called_once()
 
     @patch("session.socket.create_connection")
+    def test_compile_timeout_keeps_business_id(self, connect):
+        conn = connect.return_value.__enter__.return_value
+        conn.recv.side_effect = TimeoutError()
+        args = dict(session=self.record["session"], requestId="d" * 32, baseline=0)
+        params = dict(target="editor", action="editor.recompile", arguments=args)
+        result = session.editor_status(self.record, "rev_call", params=params)
+        self.assertEqual(result["issues"], ["OUTCOME_UNKNOWN"])
+        self.assertEqual(result["requestId"], args["requestId"])
+        conn.sendall.assert_called_once()
+
+    @patch("session.socket.create_connection")
     def test_reply_cannot_be_reused(self, connect):
         conn = connect.return_value.__enter__.return_value
         saved = []

@@ -57,7 +57,8 @@ class RevMcpTests(unittest.TestCase):
                         self.assertNotIn("key", catalog)
                         self.assertNotIn("lastLaunchBuild", catalog)
                         self.assertEqual({s["id"] for s in catalog["actions"]},
-                                         {"editor.status", "rev.session.mark", "rev.request.status"})
+                                         {"editor.status", "rev.session.mark", "rev.request.status",
+                                          "editor.compilation", "editor.console", "editor.recompile", "rev.runtime.identity"})
                         page = await invoke("rev_discover", dict(query="editor.status", limit=1))
                         self.assertEqual(page["actionTotal"], 1)
                         self.assertEqual(page["capabilityVersion"], catalog["capabilityVersion"])
@@ -88,6 +89,51 @@ class RevMcpTests(unittest.TestCase):
                                                       arguments=dict(ticket, extra="invalid")), "INVALID_ARGUMENTS")
                         await mark(dict(ticket, baseline=1), "REQUEST_CONFLICT")
                         self.assertEqual(cli("editor.status")["revision"], 1)
+                        async def read(action):
+                            return await invoke("rev_call", dict(target="editor", action=action))
+
+                        identity = (await read("rev.runtime.identity"))["identity"]
+                        self.assertEqual(identity["pid"], live["pid"])
+                        self.assertTrue(identity["verified"])
+                        self.assertEqual(identity["runtime"], "CoreCLR")
+                        self.assertEqual((await read("editor.compilation"))["state"], "succeeded")
+
+                        async def compileProject(revision):
+                            operation = dict(session=live["session"], requestId=uuid.uuid4().hex, baseline=revision)
+                            args = dict(target="editor", action="editor.recompile", arguments=operation)
+                            job = await invoke("rev_call", args)
+                            self.assertEqual(job["jobId"], operation["requestId"])
+                            self.assertTrue((await invoke("rev_call", args))["replayed"])
+                            await mark(operation, "REQUEST_CONFLICT")
+                            for _ in range(120):
+                                state = await read("editor.compilation")
+                                self.assertEqual(state["jobId"], job["jobId"])
+                                if state["state"] != "running":
+                                    return state
+                                await asyncio.sleep(.25)
+                            self.fail("Build did not finish")
+
+                        source = project / "Main.cs"
+                        good = source.read_text(encoding="utf-8")
+                        source.write_text("#error REV_A06_FAILURE\n" + good, encoding="utf-8")
+                        failed = await compileProject(1)
+                        self.assertEqual(failed["state"], "failed", failed)
+                        self.assertIn("REV_A06_FAILURE", (await read("editor.console"))["buildTail"])
+                        diagnostic = failed["diagnostics"][0]
+                        self.assertEqual(diagnostic["line"], 1)
+                        self.assertEqual(diagnostic["column"], 8)
+                        self.assertEqual(diagnostic["code"], "CS1029")
+                        self.assertTrue(diagnostic["file"].endswith("Main.cs"))
+                        source.write_text(good, encoding="utf-8")
+                        fixed = await compileProject(2)
+                        self.assertEqual(fixed["state"], "succeeded", fixed)
+                        self.assertFalse(fixed["diagnostics"])
+                        self.assertNotIn("REV_A06_FAILURE", (await read("editor.console"))["buildTail"])
+                        refreshed = await invoke("rev_discover", {})
+                        self.assertEqual(refreshed["session"], live["session"])
+                        self.assertEqual(refreshed["revision"], 3)
+                        self.assertEqual(refreshed["capabilityVersion"], cli("rev_discover")["capabilityVersion"])
+                        print("A06", diagnostic, fixed["state"])
                         print("RevHub", catalog["capabilityVersion"], "actions", catalog["actionTotal"])
                     finally:
                         cli("stop", "--session", live["session"])

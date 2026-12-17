@@ -1,4 +1,4 @@
-# RevGodot RevCLI 与 RevMCP · A01–A05
+# RevGodot RevCLI 与 RevMCP · A01–A06
 
 从引擎仓库根目录执行，替换项目路径。Python 3.11 即可。
 
@@ -43,8 +43,8 @@ python $cli --project $project stop --session $session.session
 python $cli --project $project editor.status
 ~~~
 
-- success 和 bridgeReady 表示原生主线程已处理本次请求。lastLaunchBuild.success 表示本轮启动前 dotnet build 是否成功。即使项目脚本编译失败，connect 也会继续启动原生编辑器。必须检查这两个结果，不能用进程在线推断项目可玩。lastLaunchBuild 是启动阶段的记录，后续更改源码不会自动刷新，实时编译诊断留给 A06。
-- 原生端仅在 headless 编辑器且环境与命令行会话匹配时监听 127.0.0.1 动态端口。每连接接受一行 JSON，最多 1024 字节，最多 8 个待处理连接，每帧至多处理 4 个请求，超时 3 秒。无客户端时每 50 毫秒检查一次。允许状态查询与 A04 的会话标记，拒绝其他动作。关闭编辑器释放监听。
+- success 和 bridgeReady 表示原生主线程已处理本次请求。lastLaunchBuild.success 表示本轮启动前 dotnet build 是否成功。即使项目脚本编译失败，connect 也会继续启动原生编辑器。必须检查这两个结果，不能用进程在线推断项目可玩。lastLaunchBuild 是启动阶段的记录，后续更改源码不会自动刷新，最新一次受管构建请查询 editor.compilation。
+- 原生端仅在 headless 编辑器且环境与命令行会话匹配时监听 127.0.0.1 动态端口。每连接接受一行 JSON，最多 1024 字节，最多 8 个待处理连接，每帧至多处理 4 个请求，超时 3 秒。无客户端时每 50 毫秒检查一次。允许动作以原生 RevHub 的注册表为准。关闭编辑器释放监听。
 - CLI 核对进程、项目目录、协议、会话、请求 ID 与主线程标记。会话 ID 用于本机隔离，不能用作生产授权。A04 起使用协议 2。无响应时查询失败，不启动另一个进程替代仍在运行的实例。
 - check_session.py 在隔离目录故意产生编译错误，验证未完成请求不会阻塞状态查询、无效会话和未知操作被拒绝。随后修复并验证重连、过期 ID 与 finally 清理。
 
@@ -54,7 +54,7 @@ python $cli --project $project editor.status
 
 - 每次启动随机生成 256 位密钥，传给子进程后由原生桥移除对应环境变量。重连需要的密钥保存在当前用户 LOCALAPPDATA 下的 JiYeon/RevCLI 项目会话文件中。文件是敏感信息，禁止提交或作为日志上传。正常 stop 删除，异常退出后新会话换密钥。此方案不隔离同一用户下的恶意进程。
 - 请求带会话、动作、编号、随机数、到期毫秒和写入基线。使用 HMAC-SHA256 验证原始请求体。响应签名绑定该次请求签名。未通过校验的请求直接断开。有效期最长 5 秒，过期在主线程执行前拒绝。客户端等待上限约 5 秒，超时并不撤销已执行的写入。
-- rev.session.mark 是唯一写操作，只给当前会话的内存计数加一。revision 为当前值，appliedRevision 为首次执行该编号时的结果。每会话最多 4096 个成功编号，满后拒绝新写，不淘汰旧回执。读请求始终查实时状态。尚未支持项目资产写入或跨进程持久事务。
+- rev.session.mark 只给当前会话的内存计数加一。revision 为当前值，appliedRevision 为首次执行该编号时的结果。会话标记和重新编译共用最多 4096 个成功受理的编号，满后拒绝新写，不淘汰旧回执。读请求始终查实时状态。尚未支持项目资产写入或跨进程持久事务。
 
 下面的命令沿用上文连接变量，保持同一会话。先记下请求编号和基线，执行一次，再查结果。
 
@@ -130,3 +130,45 @@ MCP Python SDK 仅作验收客户端，服务端不依赖它。下列测试使�
 & $py -m pip install "mcp==1.30.0"
 & $py -B misc/jiyeon/revcli/revMcpTests.py
 ~~~
+
+<a id="compile"></a>
+
+## A06 · 后台编译与诊断
+
+使用 A06 编辑器重新连接可信项目。先读 rev_discover，确认 7 个动作可用。MCP 与 CLI 都通过 rev_call 访问 editor 目标，无需启动额外窗口。编译会执行项目自身的 MSBuild 逻辑，只在可信工程中使用。
+
+|动作|输入与可核对结果|
+|---|---|
+|editor.compilation|空参数。state 表示最近一次 RevCLI 启动编译或桥内编译的状态。首次 jobId 为空，后续与受理的业务 requestId 相同|
+|editor.console|空参数。editorTail 与 buildTail 分别是本次会话编辑器和编译输出的末尾，各最多读取 1600 字节。日志可能包含本机路径和项目内容，分享前脱敏|
+|rev.runtime.identity|空参数。identity 来自 H02 原生核验，检查 verified、pid、runtimeVersion 和两个 DLL 的实际路径、文件版本、摘要|
+|editor.recompile|传 session、requestId、baseline。只对当前会话绑定的工程后台执行 dotnet build --no-restore。返回 jobId 后轮询 editor.compilation|
+
+连接之后在 PowerShell 里运行。这里的 $py、$cli 和 $project 沿用 A05。参数采用 PowerShell 7.3 及以上的标准原生命令传参方式。
+
+~~~powershell
+& $py $cli --project $project rev_call rev.runtime.identity
+& $py $cli --project $project rev_call editor.console
+$status = & $py $cli --project $project editor.status | ConvertFrom-Json
+if (-not $status.success) { throw "编辑器未就绪" }
+$id = [guid]::NewGuid().ToString("N")
+$ticket = @{session=$status.session; requestId=$id; baseline=$status.revision} | ConvertTo-Json -Compress
+$job = & $py $cli --project $project rev_call editor.recompile --arguments $ticket | ConvertFrom-Json
+if (-not $job.success) { throw "未确认受理，请用原编号 $id 查询回执" }
+$end = (Get-Date).AddSeconds(130)
+do {
+    Start-Sleep -Milliseconds 500
+    $result = & $py $cli --project $project rev_call editor.compilation | ConvertFrom-Json
+    if (-not $result.success -or $result.session -ne $status.session -or $result.jobId -ne $id) {
+        throw "会话或任务已变化，停止等待"
+    }
+} while ($result.state -eq "running" -and (Get-Date) -lt $end)
+$result | ConvertTo-Json -Depth 6
+if ($result.state -ne "succeeded") { throw "请检查 diagnostics 和 editor.console" }
+& $py $cli --project $project rev_discover
+~~~
+
+- 受理时占用一个 revision。相同编号与基线重试返回原任务，不再编译。跨动作复用编号会收到 REQUEST_CONFLICT。有任务在跑时另一项编译返回 BUILD_BUSY。超时先用 rev.request.status 查原编号，不要盲目创建新编号。
+- 只保存最近一次编译结果。running 期间不返回旧诊断。完成后从最近 64 KiB 构建记录提取最多三条带行列号的 MSBuild 诊断，包含 file、line、column、severity、code 和 message。没有源位置的错误看 summary 和控制台。启动时的 lastLaunchBuild 保留原样。
+- 编译等待上限为 120 秒，状态可为 running、succeeded、failed、timeout 或 unavailable。若改过依赖，需要重新连接并恢复依赖。后台编译成功后重新发现动作，目录指纹只在定义变化时变化。执行新行为还需另外验证程序集加载和游戏状态。
+- 本轮覆盖 Windows x64。用 check_session.py 验证损坏工程的冷启动查询，用 revMcpTests.py 验证写入编译错误、定位、恢复、同会话重编与重新发现。测试只更改临时工程。

@@ -35,7 +35,7 @@
 
 // The editor owns both the contract and its execution. No scene or player singleton.
 namespace {
-enum class RevOperation { Status, Mark, Receipt };
+enum class RevOperation { Status, Mark, Receipt, Compile, Compilation, Console, Identity };
 
 struct RevAction {
 	const char *name;
@@ -44,6 +44,10 @@ struct RevAction {
 };
 
 constexpr RevAction RevActions[] = {
+	{ "editor.compilation", RevOperation::Compilation, "Latest build state and bounded C# diagnostics." },
+	{ "editor.console", RevOperation::Console, "Recent editor and build log tails." },
+	{ "rev.runtime.identity", RevOperation::Identity, "Verified CoreCLR and hostfxr identity for this process." },
+	{ "editor.recompile", RevOperation::Compile, "Build the trusted project asynchronously. Poll editor.compilation." },
 	{ "editor.status", RevOperation::Status, "Read the native editor frame and current session revision." },
 	{ "rev.session.mark", RevOperation::Mark, "Advance the session-only revision once. No game files are written." },
 	{ "rev.request.status", RevOperation::Receipt, "Look up a previously submitted session mark." },
@@ -54,10 +58,11 @@ Dictionary RevDescribe(const RevAction &action) {
 	spec["id"] = action.name;
 	spec["description"] = action.description;
 	spec["target"] = "editor";
-	spec["readOnly"] = action.operation != RevOperation::Mark;
+	const bool write = action.operation == RevOperation::Mark || action.operation == RevOperation::Compile;
+	spec["readOnly"] = !write;
 	Dictionary properties;
 	Array required;
-	if (action.operation != RevOperation::Status) {
+	if (write || action.operation == RevOperation::Receipt) {
 		Dictionary identifier;
 		identifier["type"] = "string";
 		identifier["pattern"] = "^[0-9a-f]{32}$";
@@ -66,7 +71,7 @@ Dictionary RevDescribe(const RevAction &action) {
 		required.push_back("session");
 		required.push_back("requestId");
 	}
-	if (action.operation == RevOperation::Mark) {
+	if (write) {
 		Dictionary baseline;
 		baseline["type"] = "integer";
 		baseline["minimum"] = 0;
@@ -141,14 +146,25 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 		reply["error"] = "UNSUPPORTED_ACTION";
 		return;
 	}
-	if (selected->operation == RevOperation::Status) {
+	const bool compile = selected->operation == RevOperation::Compile;
+	const bool write = selected->operation == RevOperation::Mark || compile;
+	if (compile && !routed) {
+		reply["error"] = "ROUTED_CALL_REQUIRED";
+		return;
+	}
+	if (!write && selected->operation != RevOperation::Receipt) {
 		if (!args.is_empty()) {
 			reply["error"] = "INVALID_ARGUMENTS";
+		} else if (selected->operation == RevOperation::Compilation) {
+			diagnostics.Describe(reply);
+		} else if (selected->operation == RevOperation::Console) {
+			diagnostics.Console(reply);
+		} else if (selected->operation == RevOperation::Identity) {
+			diagnostics.Identity(reply);
 		}
 		return;
 	}
 
-	const bool write = selected->operation == RevOperation::Mark;
 	String id = request["requestId"];
 	String baseline;
 	if (routed) {
@@ -184,6 +200,9 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 	}
 	const int *prior = receipts.getptr(id);
 	if (!write) {
+		if (builds.has(id)) {
+			reply["jobId"] = id;
+		}
 		reply["found"] = prior != nullptr;
 		if (prior) {
 			reply["appliedRevision"] = *prior;
@@ -191,7 +210,7 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 		return;
 	}
 	if (prior) {
-		if (baseline != itos(*prior - 1)) {
+		if (baseline != itos(*prior - 1) || builds.has(id) != compile) {
 			reply["error"] = "REQUEST_CONFLICT";
 		} else {
 			reply["appliedRevision"] = *prior;
@@ -202,10 +221,19 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 	} else if (receipts.size() >= 4096) {
 		reply["error"] = "SESSION_FULL";
 	} else {
+		if (compile) {
+			if (!diagnostics.Start(id, reply)) {
+				return;
+			}
+			builds.insert(id);
+		}
 		const int revision = receipts.size() + 1;
 		receipts.insert(id, revision);
 		reply["revision"] = revision;
 		reply["appliedRevision"] = revision;
 		reply["replayed"] = false;
+	}
+	if (compile && !reply.has("error")) {
+		reply["jobId"] = id;
 	}
 }

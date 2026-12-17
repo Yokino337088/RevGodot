@@ -3168,6 +3168,11 @@ static void _load_script_doc_cache(bool p_changes) {
 }
 
 void EditorHelp::load_script_doc_cache() {
+	// A static deferred call from the cache worker can outlive cleanup_doc() on a short headless run.
+	if (!doc || !EditorNode::get_singleton()) {
+		return;
+	}
+
 	if (!ProjectSettings::get_singleton()->is_project_loaded()) {
 		print_verbose("Skipping loading script doc cache since no project is open.");
 		return;

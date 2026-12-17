@@ -30,17 +30,23 @@
 
 #pragma once
 
+#include "RevDiagnostics.h"
+
 #include "core/string/ustring.h"
 #include "core/variant/array.h"
 #include "core/variant/dictionary.h"
 #include "core/templates/hash_map.h"
+#include "core/templates/hash_set.h"
 
 class RevHub {
+	RevDiagnostics diagnostics;
 	Array catalog;
 	String version;
 	HashMap<String, int> receipts;
+	HashSet<String> builds;
 
 public:
 	RevHub();
+	void Poll() { diagnostics.Poll(); }
 	void Execute(const Dictionary &request, Dictionary &reply);
 };
