@@ -1,6 +1,6 @@
 # 运行时决策 001 · 仅 C# 与微软 CoreCLR
 
-[返回总方案](README.md) · 适用编辑器、工具脚本、开发包、发行包和无界面任务。H01 已实施 Windows x64 加载前校验。其余目标按工单验收。
+[返回总方案](README.md) · 适用编辑器、工具脚本、开发包、发行包和无界面任务。H01、H02 已在 Windows x64 编辑器实现加载前校验和加载后身份日志。其余目标按工单验收。
 
 ## H01 · Windows x64 工具链锁定
 
@@ -44,6 +44,17 @@ REV_DOTNET_HOST_VERSION 表示选中不同宿主。REV_DOTNET_MISSING 检查提�
 
 负向用例通过 python -B misc/jiyeon/revcli/revDotnetTests.py 运行。仅在临时副本中模拟错误宿主版本、ARM64、文件被更改、缺失与损坏的 NuGet 包。H01 不保证覆盖每个依赖、检查后的文件替换、其他平台或 H02 的加载后身份日志。
 
+## H02 · 已加载的宿主与 CoreCLR 身份
+
+**适用范围**。Windows x64 的编辑器二进制，含其无窗口编辑器模式和运行项目模式。保留 H01 的严格版本策略。独立导出模板由 H03 处理，不能用编辑器的日志代替独立 Player 验收。
+
+1. 启动前用 H01 校验的安装根与清单中的 RevHostPath 拼出唯一宿主路径，避免再次从 PATH 查找另一套工具链。生成绑定时按原逻辑跳过运行时。
+2. 取得 hostfxr 运行时委托之后、调用 GodotPlugins 之前，通过 Windows 模块句柄读取进程实际加载的 hostfxr.dll 和 coreclr.dll 路径。将规范化后的路径与已校验根比对，复核模块对应磁盘文件的 SHA-256 与 PE 文件版本。路径或摘要不符、模块缺失、版本不可读都不能通过身份检查。
+3. 成功时输出一行 REV_DOTNET_IDENTITY= 加 JSON。pid 关联进程，rid 为 win-x64，runtimeVersion 由匹配清单确认。hostfxr 和 coreclr 下分别含 path、fileVersion 和 sha256。只在两项核验通过后输出 verified=true。它说明运行库已核验，不能证明项目脚本已编译成功。
+4. 在仓库根执行 python -B misc/scripts/jiyeon_build_managed.py --verify-only。读取 bin/b03/probe-editor.log 与 probe-game.log。C# 探针输出 REV_DOTNET_OBSERVED，独立枚举当前进程模块并读取 Environment.Version。验证脚本逐个进程比对两条记录及锁定摘要。日志含本机绝对路径，对外分享前注意脱敏。
+
+**本机结果**。发行版本 10.0.13，两个 DLL 的文件版本为 10.0.1326.50504。两者采用不同编号规则。出现 REV_DOTNET_PATH_MISMATCH 时检查实际模块路径和环境变量；REV_DOTNET_LOADED_HASH 表示加载后对应文件内容与基准不同。该检查不对进程内存做完整性证明。
+
 ## 产品边界
 
 * C# 是唯一注册的项目脚本语言。禁止 GDScript 解释器、解析器、编译器、字节码、语言服务器、模板和兼容开关进入发行物。最终源码树删除 modules/gdscript 及专属构建、测试和模板引用，合并上游时检查回流。仅关闭菜单不算完成。
@@ -71,4 +82,4 @@ REV_DOTNET_HOST_VERSION 表示选中不同宿主。REV_DOTNET_MISSING 检查提�
 |兼容性|原生 .tscn、.tres、着色器及 C# 工具脚本往返正常，旧工程预检前后文件哈希不变|
 |AI 恢复|人为引入 C# 编译错误，RevCLI 仍能读诊断，修复后 RevMCP 重新发现并完成角色用例|
 
-以上为 P0 新增门槛，需重新评估工期。B01 已验证三个目标的模块清单，未验证运行时身份。
+以上为 P0 新增门槛，需重新评估工期。B01 已验证三个目标的模块清单。H02 已验证 Windows x64 编辑器进程的运行时身份，独立 Player 另行验收。

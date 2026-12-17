@@ -1,5 +1,6 @@
-"""Build JiYeon managed tools and prove C# runs in both editor and game."""
+"""Build RevGodot managed tools and prove C# runs in both editor and game."""
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -21,10 +22,36 @@ def run(label, args, cwd=ROOT, env=None, marker=None, timeout=180):
     path = LOG / (label + ".log")
     print(label, path, flush=True)
     with path.open("wb") as log:
-        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env, timeout=timeout)
+        result = subprocess.run(args, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env, timeout=timeout,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     text = path.read_text(encoding="utf-8", errors="replace")
     if result.returncode or (marker and marker not in text) or "SCRIPT ERROR:" in text or "ERROR:" in text:
         raise SystemExit(f"{label} failed ({result.returncode}). See {path}\n{text[-1600:]}")
+
+    return text
+
+
+def revCheckIdentity(text):
+    def read(prefix):
+        entries = [line[len(prefix):] for line in text.splitlines() if line.startswith(prefix)]
+        if len(entries) != 1:
+            raise ValueError(f"Expected exactly one {prefix} record")
+        return json.loads(entries[0])
+
+    native = read("REV_DOTNET_IDENTITY=")
+    managed = read("REV_DOTNET_OBSERVED=")
+    if (native["verified"] is not True or native["runtime"] != "CoreCLR" or native["rid"] != revDotnet.PINS["rid"]
+            or native["pid"] != managed["pid"] or native["runtimeVersion"] != revDotnet.RUNTIME
+            or managed["runtimeVersion"] != revDotnet.RUNTIME):
+        raise ValueError("Inconsistent managed runtime identity")
+    for name in ("coreclr", "hostfxr"):
+        module = native[name]
+        observed = managed[name]
+        expected = next(v for k, v in revDotnet.PINS["files"].items() if k.endswith("/" + name + ".dll"))
+        if (Path(module["path"]).resolve() != Path(observed["path"]).resolve()
+                or module["sha256"] != expected or module["fileVersion"] != observed["fileVersion"]):
+            raise ValueError(f"Loaded {name} differs from native evidence or pins")
+    print("H02 verified", native["runtimeVersion"], native["coreclr"]["path"])
 
 
 def check(folder):
@@ -65,6 +92,23 @@ public partial class Probe : Node2D
         if (!IsInsideTree()) return;
         GD.Print(Engine.IsEditorHint() ? "B03_EDITOR_READY" : "B03_GAME_READY");
         GD.Print(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var identity = new System.Collections.Generic.Dictionary<string, object>
+        {
+            ["pid"] = process.Id,
+            ["runtimeVersion"] = System.Environment.Version.ToString()
+        };
+        foreach (System.Diagnostics.ProcessModule module in process.Modules)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(module.ModuleName).ToLowerInvariant();
+            if (name != "coreclr" && name != "hostfxr") continue;
+            var info = module.FileVersionInfo;
+            identity.Add(name, new {
+                path = module.FileName,
+                fileVersion = $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}.{info.FilePrivatePart}"
+            });
+        }
+        GD.Print("REV_DOTNET_OBSERVED=", System.Text.Json.JsonSerializer.Serialize(identity));
     }
 }
 """,
@@ -73,9 +117,11 @@ public partial class Probe : Node2D
         (folder / name).write_text(contents, encoding="utf-8")
     env = dict(os.environ, NUGET_PACKAGES=str(folder.parent / "packages"), DOTNET_CLI_TELEMETRY_OPTOUT="1")
     run("probe-build", ["dotnet", "build", "Probe.csproj"], folder, env)
-    run("probe-editor", [EXE, "--headless", "--editor", "--quit-after", "120", "res://Probe.tscn"],
+    editor = run("probe-editor", [EXE, "--headless", "--editor", "--quit-after", "120", "res://Probe.tscn"],
         folder, env, "B03_EDITOR_READY")
-    run("probe-game", [EXE, "--headless", "--quit-after", "5"], folder, env, "B03_GAME_READY")
+    revCheckIdentity(editor)
+    game = run("probe-game", [EXE, "--headless", "--quit-after", "5"], folder, env, "B03_GAME_READY")
+    revCheckIdentity(game)
 
 
 def main():

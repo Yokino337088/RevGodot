@@ -340,8 +340,95 @@ bool godotsharp::hostfxr_resolver::try_get_path(String &r_dotnet_root, String &r
 
 #if defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
 
+namespace {
+String revRoot;
+
+bool RevInspectLibrary(HMODULE module, const String &relative, Dictionary &record) {
+	if (!module) {
+		ERR_PRINT("REV_DOTNET_NOT_LOADED: " + relative);
+		return false;
+	}
+	Vector<wchar_t> path;
+	path.resize(32768);
+	DWORD length = GetModuleFileNameW(module, path.ptrw(), path.size());
+	if (!length || length >= DWORD(path.size())) {
+		ERR_PRINT("REV_DOTNET_MODULE_PATH: " + relative);
+		return false;
+	}
+	const String loadedPath = String::utf16(reinterpret_cast<const char16_t *>(path.ptr()), length);
+	const String actual = Path::realpath(loadedPath).simplify_path();
+	const String expected = Path::realpath(revRoot.path_join(relative)).simplify_path();
+	if (actual.nocasecmp_to(expected) != 0) {
+		ERR_PRINT("REV_DOTNET_PATH_MISMATCH: " + actual + " expected " + expected);
+		return false;
+	}
+	const String digest = FileAccess::get_sha256(actual);
+	bool matched = false;
+	for (const auto &entry : RevFiles) {
+		if (relative == entry.name && digest == entry.digest) {
+			matched = true;
+			break;
+		}
+	}
+	if (!matched) {
+		ERR_PRINT("REV_DOTNET_LOADED_HASH: " + actual);
+		return false;
+	}
+	DWORD ignored = 0;
+	DWORD size = GetFileVersionInfoSizeW(path.ptr(), &ignored);
+	if (!size) {
+		ERR_PRINT("REV_DOTNET_NO_VERSION: " + actual);
+		return false;
+	}
+	Vector<uint8_t> info;
+	info.resize(size);
+	void *block = nullptr;
+	UINT bytes = 0;
+	if (!GetFileVersionInfoW(path.ptr(), 0, size, info.ptrw()) ||
+			!VerQueryValueW(info.ptr(), L"\\", &block, &bytes) || !block || bytes < sizeof(VS_FIXEDFILEINFO)) {
+		ERR_PRINT("REV_DOTNET_INVALID_VERSION: " + actual);
+		return false;
+	}
+	const VS_FIXEDFILEINFO *file = static_cast<const VS_FIXEDFILEINFO *>(block);
+	if (file->dwSignature != 0xfeef04bd) {
+		return false;
+	}
+	record["path"] = loadedPath;
+	record["sha256"] = digest;
+	record["fileVersion"] = vformat("%d.%d.%d.%d", HIWORD(file->dwFileVersionMS), LOWORD(file->dwFileVersionMS),
+			HIWORD(file->dwFileVersionLS), LOWORD(file->dwFileVersionLS));
+	return true;
+}
+} // namespace
+
+String godotsharp::hostfxr_resolver::RevHost() {
+	return revRoot.is_empty() ? String() : revRoot.path_join(RevHostPath);
+}
+
+bool godotsharp::hostfxr_resolver::RevVerifyLoaded(void *hostHandle) {
+	Dictionary host, core;
+	bool verified = RevInspectLibrary(static_cast<HMODULE>(hostHandle), RevHostPath, host) &&
+			RevInspectLibrary(GetModuleHandleW(L"coreclr.dll"), "shared/Microsoft.NETCore.App/" + String(RevRuntimeVersion) + "/coreclr.dll", core);
+	revRoot = String();
+	if (!verified) {
+		return false;
+	}
+	Dictionary identity;
+	identity["pid"] = OS::get_singleton()->get_process_id();
+	identity["rid"] = "win-x64";
+	identity["runtime"] = "CoreCLR";
+	// The release version is identified by the verified package digest, not the PE build number.
+	identity["runtimeVersion"] = RevRuntimeVersion;
+	identity["hostfxr"] = host;
+	identity["coreclr"] = core;
+	identity["verified"] = true;
+	print_line("REV_DOTNET_IDENTITY=" + JSON::stringify(identity));
+	return true;
+}
+
 // Reject invalid toolchains before ScriptServer starts the managed language.
 bool godotsharp::hostfxr_resolver::RevValidate() {
+	revRoot = String();
 	String root;
 	String host;
 	OS *os = OS::get_singleton();
@@ -402,6 +489,7 @@ bool godotsharp::hostfxr_resolver::RevValidate() {
 		ERR_PRINT("REV_DOTNET_CONFIG: rebuild the pinned GodotPlugins runtime configuration.");
 		return false;
 	}
+	revRoot = root;
 	return true;
 }
 #endif

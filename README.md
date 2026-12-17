@@ -112,7 +112,7 @@ python misc/scripts/jiyeon_verify_templates.py
 
 🔏 H01 将 [Windows x64 版本与文件指纹](modules/mono/revDotnet.json) 编进编辑器。SDK、运行时或架构对不上时，先按[工具链锁定说明](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)检查当前进程选用的 .NET 目录。别把机器上其他项目的 SDK 一股脑卸掉。
 
-🧷 看到文件名里的 `mono` 先别急着改名。它是 Godot 沿用的模块标识。**仅凭文件名无法判断加载了哪个 .NET 运行时。** 编辑器已有加载前校验，实际加载身份日志与 Player 禁用其他回退路径仍在[专项计划](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)里。
+🧷 看到文件名里的 `mono` 先别急着改名。它是 Godot 沿用的模块标识。**仅凭文件名无法判断加载了哪个 .NET 运行时。** 编辑器已有加载前校验，加载后可查 `REV_DOTNET_IDENTITY` 中的实际 DLL 路径、版本与摘要。独立 Player 的回退限制仍在[专项计划](doc/godot爆改方案/技术文档/CoreCLR与脚本裁剪.md)里。
 
 <a id="doctor"></a>
 

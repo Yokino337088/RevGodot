@@ -109,7 +109,7 @@ const char_t *get_data(const HostFxrCharString &p_char_str) {
 	return (const char_t *)p_char_str.get_data();
 }
 
-#ifdef TOOLS_ENABLED
+#if defined(TOOLS_ENABLED) && !(defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__)))
 bool try_get_dotnet_root_from_command_line(String &r_dotnet_root) {
 	String pipe;
 	List<String> args;
@@ -164,7 +164,9 @@ bool try_get_dotnet_root_from_command_line(String &r_dotnet_root) {
 #endif
 
 String find_hostfxr() {
-#ifdef TOOLS_ENABLED
+#if defined(TOOLS_ENABLED) && defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
+	return godotsharp::hostfxr_resolver::RevHost();
+#elif defined(TOOLS_ENABLED)
 	String dotnet_root;
 	String fxr_path;
 	if (godotsharp::hostfxr_resolver::try_get_path(dotnet_root, fxr_path)) {
@@ -429,7 +431,7 @@ using godot_plugins_initialize_fn = bool (*)(void *, GDMonoCache::ManagedCallbac
 #endif
 
 #ifdef TOOLS_ENABLED
-godot_plugins_initialize_fn initialize_hostfxr_and_godot_plugins(bool &r_runtime_initialized) {
+godot_plugins_initialize_fn initialize_hostfxr_and_godot_plugins(bool &r_runtime_initialized, void *revHostHandle) {
 	godot_plugins_initialize_fn godot_plugins_initialize = nullptr;
 
 	HostFxrCharString godot_plugins_path = str_to_hostfxr(
@@ -447,6 +449,9 @@ godot_plugins_initialize_fn initialize_hostfxr_and_godot_plugins(bool &r_runtime
 		ERR_FAIL_V_MSG(nullptr, ".NET: Failed to load compatible .NET runtime");
 	}
 
+#if defined(WINDOWS_ENABLED) && (defined(_M_X64) || defined(__x86_64__))
+	ERR_FAIL_COND_V_MSG(!godotsharp::hostfxr_resolver::RevVerifyLoaded(revHostHandle), nullptr, "REV_DOTNET_IDENTITY_FAILED");
+#endif
 	r_runtime_initialized = true;
 
 	print_verbose(".NET: hostfxr initialized");
@@ -652,7 +657,11 @@ void GDMono::initialize() {
 #endif
 
 	if (load_hostfxr(hostfxr_dll_handle)) {
+#ifdef TOOLS_ENABLED
+		godot_plugins_initialize = initialize_hostfxr_and_godot_plugins(runtime_initialized, hostfxr_dll_handle);
+#else
 		godot_plugins_initialize = initialize_hostfxr_and_godot_plugins(runtime_initialized);
+#endif
 		ERR_FAIL_NULL(godot_plugins_initialize);
 	} else {
 #if !defined(TOOLS_ENABLED)

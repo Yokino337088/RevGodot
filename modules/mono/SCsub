@@ -23,6 +23,11 @@ if env.editor_build:
     if env["platform"] == "windows" and env["arch"] == "x86_64":
         import build_scripts.revLock as revLock
 
+        if env.msvc:
+            env.AppendUnique(LINKFLAGS=["version.lib"])
+        else:
+            env.AppendUnique(LIBS=["version"])
+
         env.CommandNoCache("editor/RevDotnet.gen.h", ["revDotnet.json", "global.json", "build_scripts/revLock.py"], env.Run(revLock.revGenerate))
 
     env_mono.add_source_files(env.modules_sources, "editor/*.cpp")

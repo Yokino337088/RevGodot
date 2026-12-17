@@ -46,8 +46,10 @@ B10,待前置,制作旧场景迁移副本和字段比对工具 · C# 副本保�
 H01,已完成,固定微软 SDK、运行时包及校验清单 · 版本、架构或哈希错误时拒绝启动,B04,,jiyeon-coreclr,2026-12-16,"'- 成果 · 固定 Windows x64 微软 .NET SDK 10.0.402 和 CoreCLR 10.0.13。modules/mono/revDotnet.json 锁定 8 个文件与运行时包。编辑器加载前、RevCLI、托管构建及导出验收接入校验。
 - 验收 · 八项 Authenticode 签名有效，dotnet nuget verify --all 通过。revDotnet.py --package、revDotnetTests.py、test_doctor.py、revMcpTests.py 通过。原生编辑器重建及 B03 无窗口验证通过，B04 两种模板导出运行成功。隔离副本拒绝错误版本、非 x64、损坏文件、缺失文件及损坏的包。
 - 限制 · 覆盖 Windows x64 编辑器启动与导出校验脚本。H02 负责运行时加载身份日志，H03 负责独立 Player 的宿主限制。本轮未在干净机器上验证。"
-H02,可开始,编辑器 hostfxr 解析与身份日志 · 记录实际 coreclr.dll 路径与版本,H01,,jiyeon-coreclr,,
-H03,待前置,Player 自包含导出，移除 Mono VM 和 NativeAOT 回退 · 无 SDK 的 Windows 机器可启动，缺 DLL 明确失败,H02,H02,jiyeon-coreclr,,
+H02,已完成,编辑器 hostfxr 解析与身份日志 · 记录实际 coreclr.dll 路径与版本,H01,,jiyeon-coreclr,2026-12-17,"'- 成果 · Windows x64 编辑器复用已校验宿主路径，在加载 GodotPlugins 前复核实际 hostfxr.dll、coreclr.dll 路径与 SHA-256，记录 REV_DOTNET_IDENTITY 及文件版本。托管探针独立交叉验证。
+- 验收 · 重新编译后两轮 python -B misc/scripts/jiyeon_build_managed.py --verify-only 正常退出，两种模式都确认 CoreCLR 10.0.13 与 DLL 文件版本 10.0.1326.50504。八份异常日志副本均被拒绝。revDotnetTests.py 和 revMcpTests.py 通过。
+- 限制 · 只验证 Windows x64 编辑器二进制，独立 Player 属于 H03。初版在退出阶段出现一次 EditorNode 空指针错误，调整临时根路径持有时长后未复现，根因未确认。"
+H03,可开始,Player 自包含导出，移除 Mono VM 和 NativeAOT 回退 · 无 SDK 的 Windows 机器可启动，缺 DLL 明确失败,H02,,jiyeon-coreclr,,
 H04,待前置,程序集重载和事件解绑 · 重编译后无旧监听，失败可重启恢复,H03,H03,jiyeon-coreclr,,
 H05,待前置,检查第三方脚本注册与发行包依赖 · 额外脚本语言被拒绝，三目标均有身份记录,H04,H04,jiyeon-coreclr,,
 A01,已完成,RevCLI 识别 project.godot 与离线体检 · 混合仓库不误选 Unity，缺 SDK 有诊断,B03,,jiyeon-automation,2026-12-16,"'- 成果 · misc/jiyeon/revcli/rev.py 增加 JiYeon RevCLI 离线 doctor，提供工程识别、SDK 与绑定检查、混合工程保护和 JSON 诊断。
@@ -65,7 +67,7 @@ A04,已完成,会话、短期凭证、请求去重与超时 · 旧会话和重�
 A05,已完成,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回相同能力版本,A04,,jiyeon-automation,2026-12-16,"'- 成果 · editor/RevHub.cpp 原生注册、校验与执行统一接管在线动作。RevCLI 与 RevMCP 通过签名桥共享 rev_discover、rev_call 和 A04 会话回执。新增标准输入输出入口、接入说明与 MCP 客户端测试。
 - 验收 · Windows x64 编辑器后台构建通过。MCP Python SDK 1.30.0 运行 revMcpTests.py，通过真实发现、调用、过滤、参数和旧会话拒绝、跨入口重复写入及清理。双方均发现 3 项，能力版本 f8a5bc6aa700f9a91310a80d197d7f4ea5620f995ac524bc8479d7f730ed8fac。check_session.py、test_doctor.py 和 revReceiptTests.py 通过。
 - 限制 · 当前仅 editor 会话，MCP 标准输入输出和离线工程操作保留在 Python。没有自动绑定用户工程，未实现 rev_run、运行时 GM 或资产编辑。"
-A06,待前置,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",H02,jiyeon-automation,,
+A06,可开始,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",,jiyeon-automation,,
 A07,待前置,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,A06,jiyeon-automation,,
 A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,
 A09,待前置,日志、截图、帧号与报告 · 一次失败可关联输入、状态和画面,A08,A08,jiyeon-automation,,
