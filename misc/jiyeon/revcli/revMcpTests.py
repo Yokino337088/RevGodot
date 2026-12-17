@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import time
+import session
 import uuid
 
 from mcp import ClientSession, StdioServerParameters
@@ -34,7 +36,7 @@ class RevMcpTests(unittest.TestCase):
                 async with stdio_client(server) as (reader, writer), ClientSession(reader, writer) as client:
                     await client.initialize()
                     tools = await client.list_tools()
-                    self.assertEqual({t.name for t in tools.tools}, {"rev_discover", "rev_call"})
+                    self.assertEqual({t.name for t in tools.tools}, {"rev_discover", "rev_call", "rev_run"})
 
                     async def invoke(tool, params, error=None):
                         result = await asyncio.wait_for(client.call_tool(tool, params), 12)
@@ -133,6 +135,41 @@ class RevMcpTests(unittest.TestCase):
                         self.assertEqual(refreshed["session"], live["session"])
                         self.assertEqual(refreshed["revision"], 3)
                         self.assertEqual(refreshed["capabilityVersion"], cli("rev_discover")["capabilityVersion"])
+                        record = json.loads(next(Path(tmp).rglob("session.json")).read_text(encoding="utf-8"))
+                        guard = dict(session=live["session"], deadline=time.monotonic()+5,
+                                     version=catalog["capabilityVersion"], polling=True)
+                        params = dict(target="editor", action="rev.session.mark",
+                                      arguments=dict(session=live["session"], requestId=uuid.uuid4().hex, baseline=3))
+                        refused = session.editor_status(record, "rev_call", params=params, plan=guard)
+                        self.assertEqual(refused["error"], "WRITE_POLL_FORBIDDEN")
+                        refused = session.editor_status(record, "rev_call", params=params,
+                                                        plan=dict(guard, version="stale", polling=False))
+                        self.assertEqual(refused["error"], "CAPABILITIES_CHANGED")
+                        self.assertEqual(cli("editor.status")["revision"], 3)
+                        read_step = dict(target="editor", action="editor.status")
+                        plan = {"steps": [dict(read_step, id="before"), dict(
+                            target="editor", action="rev.session.mark",
+                            arguments={"session": {"$ref": "before#/session"}, "requestId": uuid.uuid4().hex,
+                                       "baseline": {"$ref": "before#/revision"}}),
+                            dict(read_step, id="wait", until=dict(path="/revision", equals=999,
+                                                                  timeoutSeconds=.45, intervalSeconds=.08)),
+                            dict(read_step, id="skip")],
+                            "finally": [dict(read_step, expect=[dict(path="/revision", equals=0)]),
+                                        dict(target="editor", action="rev.session.mark", arguments=dict(
+                                            session=live["session"], requestId=uuid.uuid4().hex, baseline=4),
+                                            expect=[dict(path="/revision", equals=5)])]}
+                        result = await invoke("rev_run", dict(plan=plan), "ConditionTimeout")
+                        self.assertEqual(result["failedStep"], "wait")
+                        self.assertEqual(len(result["steps"]), 3)
+                        self.assertGreater(result["steps"][-1]["polls"], 1)
+                        self.assertEqual(result["cleanup"][0]["error"], "AssertionFailed")
+                        self.assertTrue(result["cleanup"][1]["response"]["success"])
+                        success = {"steps": [dict(read_step, expect=[dict(path="/revision", equals=5)])]}
+                        file = Path(tmp) / "plan.json"
+                        file.write_text(json.dumps(success), encoding="utf-8")
+                        self.assertTrue(cli("rev_run", str(file))["success"])
+                        self.assertTrue((await invoke("rev_run", dict(plan=success)))["success"])
+                        print("A07", result["error"], "polls", result["steps"][-1]["polls"], "cleanup", len(result["cleanup"]))
                         print("A06", diagnostic, fixed["state"])
                         print("RevHub", catalog["capabilityVersion"], "actions", catalog["actionTotal"])
                     finally:

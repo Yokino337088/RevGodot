@@ -70,8 +70,10 @@ A05,已完成,RevMCP Hub 后端与 rev_discover、rev_call · CLI 和 MCP 返回
 A06,已完成,编译、控制台、运行时身份查询 · 错误能定位文件行号，修复后重新发现,"A05,H02",,jiyeon-automation,2026-12-17,"'- 成果 · C++ RevDiagnostics 提供 editor.compilation、editor.console、rev.runtime.identity 与 editor.recompile，共用已签名的 RevHub、会话基线和写入回执。补充无窗口退出时的文档缓存回调检查。
 - 验收 · Windows x64 无窗口重建。check_session.py 验证冷启动编译错误和控制台。revMcpTests.py 在中文目录复现 Main.cs 第 1 行第 8 列 CS1029，修复后重编 succeeded，同一会话重新发现 7 项且 CLI 和 MCP 版本相同。B03、H02 探针和 7 项离线测试通过。
 - 限制 · 只保留最近构建和有界日志。编译成功不等于重载或游戏行为生效。曾复现退出时 EditorNode 空指针，守护延迟文档回调后回归通过，未证明覆盖所有退出竞态。"
-A07,可开始,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,,jiyeon-automation,,
-A08,待前置,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,A07,jiyeon-automation,,
+A07,已完成,rev_run 计划、轮询、断言和清理 · 超时后执行 finally，保留首个错误,A06,,jiyeon-automation,2026-12-17,"'- 成果 · RevCLI 与 RevMCP 共用 rev_run 计划执行器，支持预检、类型引用、限时只读轮询、断言、取消与逐条清理。RevHub 原生端核对能力版本与轮询权限。
+- 验收 · Windows x64 后台构建通过。revPlanTests.py 8 项、revReceiptTests.py 3 项、test_doctor.py 4 项离线测试通过。revMcpTests.py 真实无窗口集成测试中主步骤轮询 4 次后超时，第一项清理断言失败，第二项成功写入修订号 5，CLI 与 MCP 均复验通过，报告首错仍为 ConditionTimeout。
+- 限制 · 当前仅编排 7 个 editor 动作，不隐式启动引擎。取消不自动回滚已提交写入或中止编译。运行时 GM 与独立游戏端待 A08。"
+A08,可开始,开发版 Runtime 端点、GM 目录与调试面板 · 区分编辑器和独立包，发行包无调试端点,A07,,jiyeon-automation,,
 A09,待前置,日志、截图、帧号与报告 · 一次失败可关联输入、状态和画面,A08,A08,jiyeon-automation,,
 R01,可开始,原生场景夹具和语义快照 · 启停插件无 Git 差异,"B03,A05",,jiyeon-editor,,
 R02,待前置,共享编辑操作与文本刷新 · 原生树、卡片原型、外部改值一致,R01,R01,jiyeon-editor,,
@@ -83,7 +85,7 @@ R07,待前置,基线哈希、暂存、备份和冲突恢复 · 并发或中断�
 R08,待前置,user:// 存档和用户覆盖 · 只读安装目录可运行与恢复,R07,R07,jiyeon-editor,,
 R09,待前置,原生编辑器兼容检查 · 关闭工作台且保留依赖时资产可编辑,R08,R08,jiyeon-editor,,
 R10,待前置,自定义 Loader/Saver 与版本迁移 · 文本、二进制、未知字段夹具往返通过,R09,R09,jiyeon-editor,,
-E01,待前置,2D 默认项目模板、SDK 锁和工程入口 · 新建及打开旧项目均不强制迁移,"R04,A07","R04,A07",jiyeon-editor,,
+E01,待前置,2D 默认项目模板、SDK 锁和工程入口 · 新建及打开旧项目均不强制迁移,"R04,A07",R04,jiyeon-editor,,
 E02,待前置,Dock 布局、重置、快捷键 · 重启保留布局，输入框不抢键,E01,E01,jiyeon-editor,,
 E03,待前置,Hierarchy 投影与原生树同步选择 · 切换不改场景，未知节点可见,E02,E02,jiyeon-editor,,
 E04,待前置,Project 网格、搜索、拖放及引用查询 · 可浏览整个 res:// 并定位源,E03,E03,jiyeon-editor,,
@@ -169,7 +171,7 @@ V05,待前置,实现 RD 调色和原尺寸 UI 合成，验证像素边缘、灯�
 V06,待前置,GLES3 兼容执行与显式降级，切换分辨率和质量档无黑屏,V05,V05,jiyeon-canvas,,
 V07,待前置,分屏、图鉴预览、域覆盖与历史退役，20 次切换无跨视口污染,"V06,Q05","V06,Q05",jiyeon-canvas,,
 V08,待前置,C++ 检查器、C# 脚本和 AI 诊断同一计划，帧证据与性能分测,"V07,T04,A09","V07,T04,A09",jiyeon-canvas,,
-I01,待前置,从需求生成可恢复的 2D 计划，空工程到可编译场景，注入编译错误并恢复,"A07,E01,R02","A07,E01,R02",jiyeon-automation,,
+I01,待前置,从需求生成可恢复的 2D 计划，空工程到可编译场景，注入编译错误并恢复,"A07,E01,R02","E01,R02",jiyeon-automation,,
 I02,待前置,真实操作拾取、暂停、切房、保存重开，迟到回调不影响新域,"I01,D01,Q06","I01,D01,Q06",jiyeon-automation,,
 I03,待前置,AI 配置演出与世界调色，故障定位到 Pass，修复后按相同帧复验,"I02,V08,S04","I02,V08,S04",jiyeon-automation,,
 I04,待前置,独立开发包与离线发行包分别验收，产出性能、画面、日志、变更与清理证据,"I03,D03,L10","I03,D03,L10",jiyeon-automation,,

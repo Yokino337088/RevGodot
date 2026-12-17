@@ -133,6 +133,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor")
     commands.add_parser("editor.status")
+    commands.add_parser("rev_run").add_argument("plan", type=Path)
     discover = commands.add_parser("rev_discover")
     discover.add_argument("--target", default="editor")
     discover.add_argument("--query", default="")
@@ -171,9 +172,11 @@ def main():
                 project = identify(args.project, args.engine, issues)
                 if not project:
                     result = dict(success=False, issues=issues)
-                elif args.command in {"rev_discover", "rev_call"}:
+                elif args.command in {"rev_discover", "rev_call", "rev_run"}:
                     from revHub import revInvoke
                     params = {k: v for k, v in vars(args).items() if k not in {"project", "engine", "editor", "command"}}
+                    if args.command == "rev_run":
+                        params = {"plan": json.loads(args.plan.read_text(encoding="utf-8-sig"))}
                     result = revInvoke(project, args.editor, args.command, params)
                 else:
                     result = session.connect(args, {"project": str(project)})

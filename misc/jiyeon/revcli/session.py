@@ -127,7 +127,7 @@ def revPacket(key, request):
     return tag + b" " + body + b"\n"
 
 
-def editor_status(record, action="editor.status", request_id=None, baseline=None, params=None):
+def editor_status(record, action="editor.status", request_id=None, baseline=None, params=None, plan=None):
     """Request fresh evidence from the editor thread. Never infer readiness from a PID."""
     port = record.get("port")
     if not isinstance(port, int) or not 0 < port < 65536:
@@ -145,17 +145,26 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
         request["baseline"] = str(baseline)
     if action == "rev_call":
         request.update(target=params["target"], method=params["action"], arguments=params.get("arguments", {}))
+    deadline = time.monotonic() + 5
+    if plan:
+        if plan["session"] != record["session"]:
+            return failure("STALE_SESSION", "Plan editor session changed.")
+        request.update(planVersion=plan["version"], polling=plan["polling"])
+        deadline = min(deadline, plan["deadline"])
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return failure("ConditionTimeout", "Step deadline expired before dispatch.")
+        request["expires"] = str(int((time.time() + remaining) * 1000))
     packet = revPacket(key, request)
     if len(packet) > 1024:
         return failure("REQUEST_TOO_LARGE", "Signed packet exceeds the 1024 byte limit.")
-    deadline = time.monotonic() + 5
     operation = request.get("method", action)
     try:
-        with socket.create_connection(("127.0.0.1", port), timeout=3) as conn:
+        with socket.create_connection(("127.0.0.1", port), timeout=min(3, max(.001, deadline - time.monotonic()))) as conn:
             conn.sendall(packet)
             buf = bytearray()
             while len(buf) < 32768 and time.monotonic() < deadline:
-                conn.settimeout(max(.01, deadline - time.monotonic()))
+                conn.settimeout(max(.001, deadline - time.monotonic()))
                 chunk = conn.recv(32768 - len(buf))
                 if not chunk:
                     break
@@ -179,6 +188,8 @@ def editor_status(record, action="editor.status", request_id=None, baseline=None
             reply["issues"] = [reply["error"]]
         return dict(reply, project=record["project"], lastLaunchBuild=record.get("lastLaunchBuild"))
     except (OSError, ValueError) as exc:
+        if plan and plan["polling"] and isinstance(exc, TimeoutError) and time.monotonic() >= plan["deadline"]:
+            return failure("ConditionTimeout", "Read deadline elapsed")
         if operation in {"rev.session.mark", "editor.recompile"}:
             return dict(failure("OUTCOME_UNKNOWN", "Query rev.request.status before any retry."),
                         requestId=request.get("arguments", {}).get("requestId", request_id), session=record["session"])
@@ -233,7 +244,7 @@ def connect(args, report):
                             return failure("STALE_SESSION", "Do not replay a write across sessions.")
                         return editor_status(old, args.command, args.request_id, getattr(args, "baseline", None))
                     if args.command in {"rev_discover", "rev_call"}:
-                        return editor_status(old, args.command, params=args.params)
+                        return editor_status(old, args.command, params=args.params, plan=getattr(args, "plan", None))
                     live = editor_status(old)
                     if args.command == "editor.status" or not live["success"]:
                         return live

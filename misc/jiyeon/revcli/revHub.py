@@ -6,7 +6,15 @@ from pathlib import Path
 import session
 
 
-def revInvoke(project, editor, name, params):
+def revInvoke(project, editor, name, params, *, guard=None, cancel=None):
+    if name == "rev_run":
+        from revPlan import revRun
+
+        if not isinstance(params, dict) or set(params) != {"plan"}:
+            return session.failure("INVALID_PLAN", "Expected a plan object.")
+        catalog = revInvoke(project, editor, "rev_discover", {"full": True})
+        return revRun(params["plan"], catalog,
+                      lambda call, context: revInvoke(project, editor, "rev_call", call, guard=context), cancel)
     if name not in ("rev_discover", "rev_call") or not isinstance(params, dict):
         return session.failure("INVALID_ARGUMENTS", "Invalid tool or parameters.")
     if name == "rev_discover":
@@ -27,7 +35,7 @@ def revInvoke(project, editor, name, params):
         return session.failure("UNSUPPORTED_TARGET", "Only the editor target is registered.")
     if type(params.get("full", False)) is not bool:
         return session.failure("INVALID_ARGUMENTS", "full must be boolean.")
-    args = argparse.Namespace(project=Path(project), editor=Path(editor), command=name, params=params)
+    args = argparse.Namespace(project=Path(project), editor=Path(editor), command=name, params=params, plan=guard)
     try:
         result = session.connect(args, {"project": str(project)})
     except (ImportError, OSError, ValueError, TypeError, KeyError) as exc:

@@ -196,6 +196,8 @@ reply["protocol"] = 2; // 标出回执格式版本，避免新旧两端把字段
 
 **A05 已接入 RevMCP。** MCP 是让 AI 客户端发现并调用工具的协议。让客户端先用 `rev_discover` 询问当前会话，再用 `rev_call` 调用列出的动作。[RevHub](editor/RevHub.cpp) 在 C++ 编辑器里登记和执行能力，命令行与 AI 共享一份回执。A06 已开放 **7 个动作**，包括后台编译、诊断、控制台与运行库身份查询。规划目录里的 171 项仍需逐项评估。
 
+🧪 **想把几次检查连起来？** [A07 的 rev_run](misc/jiyeon/revcli/README.md#plan) 把这 7 个动作组合成计划，CLI 和 MCP 共用同一个执行器。它会先检查步骤，再按顺序调用。只有标明只读的动作才能反复查询。超时后仍会尝试清理，并且把第一次失败单独列出来。
+
 🔎 连接着编辑器时运行 `python $cli --project $project rev_discover`，再对比 MCP 返回的 `session` 和 `capabilityVersion`。前者确认是否同一次启动，后者确认动作和参数定义是否相同。如何接入自己的可信工程见 [RevMCP 启动与验收](misc/jiyeon/revcli/README.md#revmcp)。
 
 <a id="help"></a>

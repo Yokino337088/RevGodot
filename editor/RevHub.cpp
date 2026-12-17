@@ -114,6 +114,7 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 	reply["revision"] = receipts.size();
 	String name = request.get("action", "");
 	if (name == "rev_discover") {
+		reply["planProtocol"] = 1;
 		reply["actions"] = catalog;
 		reply["commands"] = Array();
 		return;
@@ -148,6 +149,17 @@ void RevHub::Execute(const Dictionary &request, Dictionary &reply) {
 	}
 	const bool compile = selected->operation == RevOperation::Compile;
 	const bool write = selected->operation == RevOperation::Mark || compile;
+	// Recheck the discovery snapshot and polling policy before any mutation.
+	if (routed && request.has("planVersion")) {
+		if (request["planVersion"] != Variant(version)) {
+			reply["error"] = "CAPABILITIES_CHANGED";
+			return;
+		}
+		if (write && request.get("polling", true) != Variant(false)) {
+			reply["error"] = "WRITE_POLL_FORBIDDEN";
+			return;
+		}
+	}
 	if (compile && !routed) {
 		reply["error"] = "ROUTED_CALL_REQUIRED";
 		return;

@@ -1,4 +1,4 @@
-# RevGodot RevCLI 与 RevMCP · A01–A06
+# RevGodot RevCLI 与 RevMCP · A01–A07
 
 从引擎仓库根目录执行，替换项目路径。Python 3.11 即可。
 
@@ -100,11 +100,12 @@ command = "G:/Project/GodotSource/godot-JiYeon/bin/rev-tools/Scripts/python.exe"
 args = ["-B", "G:/Project/GodotSource/godot-JiYeon/misc/jiyeon/revcli/revMcp.py", "--project", "G:/Games/RoomDemo", "serve"]
 ~~~
 
-启动 MCP 适配器不会拉起引擎、执行项目脚本或接管普通窗口。服务端通过标准输入输出交换 JSON-RPC，日志不写协议流。未连接时工具列表仍有两个稳定入口，实际调用报告 SESSION_OFFLINE。旧编辑器需先按 A02 关闭自有会话并升级后重新连接。服务退出不会擅自关闭其他客户端共用的编辑器。
+启动 MCP 适配器不会拉起引擎、执行项目脚本或接管普通窗口。服务端通过标准输入输出交换 JSON-RPC，日志不写协议流。未连接时工具列表仍有三个稳定入口，实际调用报告 SESSION_OFFLINE。旧编辑器需先按 A02 关闭自有会话并升级后重新连接。服务退出不会擅自关闭其他客户端共用的编辑器。
 
 |工具|参数与结果|
 |---|---|
 |rev_discover|传空对象或 target、query、offset、limit、full。当前仅 editor，默认 20 项，最大 500 项。actions 给出 id、target、description、readOnly、inputSchema。过滤分页不改变全目录指纹|
+|rev_run|传含 plan 的对象。先检查整份计划，再顺序执行主步骤与清理。详见下方 A07。|
 |rev_call|传 {"target":"editor","action":"editor.status","arguments":{}}。其余动作按发现结果构造 arguments。失败检查 isError 和 issues。签名请求总长上限 1024 字节，超限在发出前拒绝|
 
 ### 哪些工作在引擎里完成？
@@ -112,7 +113,7 @@ args = ["-B", "G:/Project/GodotSource/godot-JiYeon/misc/jiyeon/revcli/revMcp.py"
 - editor/RevHub.cpp 在编辑器主线程维护动作表、参数契约、执行逻辑与会话回执。未启用桥的普通编辑器不会实例化它。未将命令服务编入游戏模板。capabilityVersion 是完整原生目录的 SHA-256，session 变化仍需重新发现。
 - revHub.py 负责把 CLI 和 MCP 的输入转成同一份签名请求，处理分页和显示。revMcp.py 只提供 MCP 协议适配。离线 doctor、project.create、connect 和 stop 归进程外 RevCLI 管理，不通过 MCP 暴露。
 - editor.status 只读。rev.session.mark 只增加会话内计数，需要 arguments.session、arguments.requestId 和非负整数 baseline。rev.request.status 使用同一 session 和 requestId。业务编号是 32 位小写十六进制字符串，与传输层临时编号分离。重复请求、回执丢失和超时仍按 A04 处理。
-- 不开放任意脚本执行、文件编辑、运行时 GM 或 rev_run。使用当前会话的真实能力表，不把规划中的命令当成已实现操作。
+- 不开放任意脚本执行、文件编辑或运行时 GM。使用当前会话的真实能力表，不把规划中的命令当成已实现操作。
 
 结束后只停止自己创建的会话。
 
@@ -172,3 +173,37 @@ if ($result.state -ne "succeeded") { throw "请检查 diagnostics 和 editor.con
 - 只保存最近一次编译结果。running 期间不返回旧诊断。完成后从最近 64 KiB 构建记录提取最多三条带行列号的 MSBuild 诊断，包含 file、line、column、severity、code 和 message。没有源位置的错误看 summary 和控制台。启动时的 lastLaunchBuild 保留原样。
 - 编译等待上限为 120 秒，状态可为 running、succeeded、failed、timeout 或 unavailable。若改过依赖，需要重新连接并恢复依赖。后台编译成功后重新发现动作，目录指纹只在定义变化时变化。执行新行为还需另外验证程序集加载和游戏状态。
 - 本轮覆盖 Windows x64。用 check_session.py 验证损坏工程的冷启动查询，用 revMcpTests.py 验证写入编译错误、定位、恢复、同会话重编与重新发现。测试只更改临时工程。
+
+<a id="plan"></a>
+
+## A07 · rev_run 计划
+
+使用 A07 编辑器启动可信工程，检查 rev_discover 中的 planProtocol 为 1。rev_run 属于编排入口，原生目录仍有 7 个编辑器动作。执行器在编辑器进程外等待，C++ RevHub 在主线程核验请求和执行动作。无需打开界面，也不会启动新的游戏进程。
+
+- CLI 在 A05 连接环境中运行 & $py $cli --project $project rev_run ./plan.json。文件是 UTF-8 编码的计划本身。成功返回 0，失败返回 1，标准输出为 JSON。
+- MCP 客户端调用 rev_run，传入 {"plan": ...}。可用 notifications/cancelled 发送当前请求 ID。单个服务同一时刻只处理一份计划，运行期间可 ping。取消会停止后续主步骤，已受理的写操作与后台编译不会自动回滚。
+- 计划可含 name、intent、steps 与 finally。1–64 个主步骤、0–16 个清理步骤。先发现能力并预检整份计划，包括清理。未知动作、重复步骤 ID、前向引用、错误参数、写入轮询都会被拒绝，预检失败不执行任何步骤。
+- 每步指定 target 为 editor、action 为已发现的动作 ID。arguments 遵循当前 inputSchema。可选 id 供后续步骤引用。arguments 单个字段可用 {"$ref":"上一步ID#/revision"} 指向早先响应，保留原始 JSON 类型。只支持当前能力的平面参数。引用缺失或类型不对时该步失败。
+- expect 为断言数组。每项用 path 指定 JSON Pointer，搭配 equals 或 exists 二选一。路径从动作响应根开始，例如 /identity/runtime、/diagnostics/0/line。until 为一个同格式条件，可加 timeoutSeconds（0.05–180，默认 30）和 intervalSeconds（0.05–10，默认 0.2）。只轮询目录明确标为只读的动作。动作调用失败立即返回，条件满足后再检查 expect。
+- 运行期间锁定会话和能力版本。切换会话或目录失效后，不向新会话补发原计划的操作。单次桥请求仍有 5 秒上限。写入只调用一次，结果未知时沿用原业务编号查询回执，不自动重复提交。
+- 主步骤遇错结束。finally 的每一步均单独尝试，有独立时限，前一项清理失败不跳过后一项。不要让所有清理都依赖可能没执行到的步骤。没有隐式 stop 或还原资产操作。主流程成功但清理失败时，整份计划也失败。
+- 顶层 error、failedPhase 和 failedStep 指向首次失败。steps、cleanup 分开保留动作响应、轮询次数 polls 和耗时 seconds。响应会包含本地路径和编译日志，共享前请脱敏。
+
+以下只读计划核对当前进程与编译结果，不会主动发起编译。若上一轮已经编译失败，等待成功会超时。此时先检查编译输出再决定是否重编。
+
+~~~json
+{
+  "name": "编辑器健康检查",
+  "steps": [
+    {"id":"host","target":"editor","action":"rev.runtime.identity",
+     "expect":[{"path":"/identity/verified","equals":true}]},
+    {"id":"build","target":"editor","action":"editor.compilation",
+     "until":{"path":"/state","equals":"succeeded","timeoutSeconds":10,"intervalSeconds":0.25}}
+  ],
+  "finally": [
+    {"id":"tail","target":"editor","action":"editor.console"}
+  ]
+}
+~~~
+
+回归入口为 revPlanTests.py 与 revMcpTests.py。前者在离线环境检查参数、取消、超时保护和首错。后者使用 A05 的 MCP SDK 测试环境，在临时工程完成跨入口计划、超时、断言失败和后续清理写入的验证。

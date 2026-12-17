@@ -12,7 +12,7 @@
 
 **[C# 是唯一脚本语言，微软 CoreCLR 是唯一托管运行时](CoreCLR与脚本裁剪.md)。引擎与原生桥使用 C++。** 从 P0 开始同步建设 RevCLI 和 RevMCP。每项新制作能力都应能通过面板和自动化操作同一份源资产。仅为批量提交、强类型结果、作用域释放或演出编排增加 SDK 便捷方法，单纯转发的 C# 包装不进入产品。
 
-[每日开发任务表与完成记录](每日开发任务表.md) · 已完成 14/120，下一项 A07。
+[每日开发任务表与完成记录](每日开发任务表.md) · 已完成 15/120，下一项 R01。
 
 **产品范围**。遵循[轻量化与 Revolution 工作流保障](轻量化与Revolution工作流保障.md)。Fantasy 与 Gal 整体移出 RevGodot，不引入其运行库、编辑器、模板、资源、CLI/MCP 动作或可选安装入口。技术美术与 ShowTime 均为正式交付能力。详见[Revolution 原生内核、技术美术与 ShowTime](原生内核与技术美术演出.md)。
 
@@ -150,7 +150,7 @@ Prefab 源为普通 .tscn，实例来自 PackedScene。资源 UID 定位源文�
 
 ### 自动化协议
 
-A05 已在编辑器内以 RevHub 统一 RevCLI 和 RevMCP 的发现与调用。rev_run 留待 A07。以下为后续目标。发现记录携带 engine、project、session、protocol 和 capabilities，严格区分编辑器与运行进程。编辑器命令走主线程和 Undo，运行命令走真实游戏接口。调试通道默认本机、短期凭证、命令白名单，发行构建移除。
+A05 已在编辑器内以 RevHub 统一 RevCLI 和 RevMCP 的发现与调用。A07 已通过 rev_run 编排编辑器动作。以下为后续目标。发现记录携带 engine、project、session、protocol 和 capabilities，严格区分编辑器与运行进程。编辑器命令走主线程和 Undo，运行命令走真实游戏接口。调试通道默认本机、短期凭证、命令白名单，发行构建移除。
 
 拟新增用例命令，需注册并经发现后才可调用。rev_run 先加载样例，等待 ready，调用 GM jiyeon.sample.move(actorId, ticks) 驱动真实输入，再调用 jiyeon.sample.inspect(actorId) 查询速度、位移与会话。固定物理步、无碰撞平地，速度 120 和 240 像素/秒，60 Hz 下运行 60 步，位移应分别为 120 和 240 像素，容差 0.1 像素。finally 调用 jiyeon.sample.reset() 清理并停止会话。保留首个错误及清理结果。
 
@@ -175,4 +175,4 @@ A05 已在编辑器内以 RevHub 统一 RevCLI 和 RevMCP 的发现与调用。r
 3. 在引擎仓打通原生服务注册和 C# SDK，先验证场景内批量计时、信号取消和 GM。Unity 工程保持原入口。
 4. 验证插件边界后再完善 modules/jiyeon_editor、内置布局和项目模板。首轮不修改 Node、Object、Variant、原生资源格式和渲染器。
 
-本文来自本地源码静态审阅与 Revolution 0.9.64 技能说明。已完成 B01–B04 的 Windows 构建与导出验证，以及 A01–A06 的体检、重连、状态查询、会话写入去重、RevMCP 接入与后台编译诊断。其余能力按[每日任务](每日开发任务表.md)逐项验收。
+本文来自本地源码静态审阅与 Revolution 0.9.64 技能说明。已完成 B01–B04 的 Windows 构建与导出验证，以及 A01–A07 的体检、重连、状态查询、会话写入去重、RevMCP 接入、后台编译诊断与计划执行。其余能力按[每日任务](每日开发任务表.md)逐项验收。

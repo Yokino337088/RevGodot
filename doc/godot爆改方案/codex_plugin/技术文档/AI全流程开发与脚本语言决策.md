@@ -47,7 +47,7 @@ AI 在空工程创建 TileMapLayer 地图、双角色碰撞、拾取、相机、
 |Revolution.RevCLI/revautomation/connect.py、client.py|分离 Unity 启动检查，增加 Godot 编辑器路径、SDK、工程锁、进程、心跳和构建诊断|
 |Revolution.RevCLI/revautomation/pipeline.py|提取公共计划语义，比较两端 expect、until、超时和 finally 的结果，避免两套实现漂移|
 |Revolution.RevMCP/revmcp/backends.py|RevGodot 采用独立 editor/RevHub.cpp 承载注册与执行，保留发现与调用语义。现有 Unity 仓库不变|
-|Revolution.RevMCP/revmcp/server.py、schema.py|misc/jiyeon/revcli/revMcp.py 提供 rev_discover 与 rev_call。rev_run、运行时和 GM 等按后续工单验收|
+|Revolution.RevMCP/revmcp/server.py、schema.py|misc/jiyeon/revcli/revMcp.py 提供 rev_discover、rev_call 与 rev_run。运行时和 GM 等按后续工单验收|
 
 编辑器和游戏分别发布临时端点，记录项目真实路径、进程、会话、协议、构建号与能力版本。默认本机和短期凭证，凭证不入库、不写报告。重编译、重启或切工程后重新发现。旧会话句柄拒绝执行。每个写操作带 requestId、预期基线和作用域，超时先查状态，不能盲目重放。长任务返回 jobId，支持查询、取消、限时和错误定位。进程异常退出由外部驱动收集日志并恢复，不依赖已崩溃的脚本。
 
@@ -86,4 +86,4 @@ AI 在空工程创建 TileMapLayer 地图、双角色碰撞、拾取、相机、
 * P2 接独立 Player、导出、性能采样、CI 与发行版检查。P3 评估 Android CoreCLR 真机，P4 完成 TA 与 ShowTime 制作工具及冷调用验收。每个扩展自报版本和能力。
 * 171 项是迁移审计范围。衡量进度使用通过的端到端场景数、断线恢复率、失败可定位率和误写次数。原估算未覆盖全部动作重做，P0 后按真实迁移成本重估。
 
-本文依据本地源码静态检查。已在 Windows x64 验证独立 RevCLI 的 A01–A06 入口。已通过 MCP 客户端验证发现、调用、跨入口去重、错误定位、修复后重编译与重新发现。完整游戏验收仍是计划。
+本文依据本地源码静态检查。已在 Windows x64 验证独立 RevCLI 的 A01–A07 入口。已通过 MCP 客户端验证发现、调用、跨入口去重、错误定位、修复后重编译与重新发现。A07 已覆盖编辑器步骤、只读轮询、后置断言和 finally。完整游戏验收仍是计划。
